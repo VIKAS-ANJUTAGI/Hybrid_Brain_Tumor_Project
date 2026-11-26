@@ -39,6 +39,24 @@ class DashboardTests(unittest.TestCase):
         self.pipeline.threshold = .5
         self.pipeline.run_patient.return_value = self.result
 
+    def test_final_test_results_are_loaded_from_frozen_tabular_artifacts(self):
+        data = app.final_test_results()
+        self.assertEqual((data["patients"], data["slices"]), (3, 465))
+        self.assertEqual(data["classical_training_samples"], 2015)
+        self.assertEqual(data["quantum_training_samples"], 200)
+        self.assertAlmostEqual(data["models"]["logistic_regression"]["accuracy"], 0.7247, places=4)
+        self.assertAlmostEqual(data["models"]["vqc_4"]["hybrid_dice"], 0.5857, places=4)
+        self.assertIsNone(data["models"]["vqc_8"]["latency_ms"])
+        self.assertEqual(data["pending_models"], ["vqc_16"])
+
+    def test_final_results_panel_and_metric_guide_are_in_dashboard(self):
+        html = (Path(app.ROOT) / "dashboard/static/index.html").read_text(encoding="utf-8-sig")
+        script = (Path(app.ROOT) / "dashboard/static/dashboard.js").read_text(encoding="utf-8")
+        for label in ("Classical vs Quantum Model Performance", "Quantum Qubit Performance Comparison", "Metric Guide", "Per-patient Accuracy", "Segmentation Dice"):
+            self.assertIn(label, html)
+        self.assertIn("Pending — model not yet trained and evaluated.", script)
+        self.assertIn("'N/A'", script)
+
     def test_patient_allowlist_uses_only_validation_csv_checkpoint_intersection(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

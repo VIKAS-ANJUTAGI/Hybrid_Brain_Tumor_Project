@@ -19,18 +19,24 @@ function modelConfig(key) {
   return 'Classical baseline';
 }
 function refreshDisplay() {
-  const image = $('mri-image');
-  image.style.transform = `scale(${state.zoom})`;
-  image.style.filter = `brightness(${$('brightness').value}%) contrast(${$('contrast').value}%)`;
+  ['mri-image', 'enhanced-image'].forEach(id => {
+    const image = $(id);
+    image.style.transform = `scale(${state.zoom})`;
+    image.style.filter = `brightness(${$('brightness').value}%) contrast(${$('contrast').value}%)`;
+  });
 }
 function setZoom(value) { state.zoom = Math.max(1, Math.min(3, Math.round(value * 10) / 10)); refreshDisplay(); }
 function loadMri() {
   if (!state.patient) return;
-  const image = $('mri-image'); image.hidden = true;
-  $('image-loading').hidden = false; $('image-loading').textContent = 'Loading MRI slice…';
-  image.onload = () => { $('image-loading').hidden = true; image.hidden = false; refreshDisplay(); };
-  image.onerror = () => { $('image-loading').hidden = false; $('image-loading').textContent = 'MRI image unavailable for this slice'; };
-  image.src = `/api/image/${encodeURIComponent(state.patient)}/${state.modality}/${state.index}?t=${Date.now()}`;
+  const load = (id, loading, view) => {
+    const image = $(id); image.hidden = true; $(loading).hidden = false;
+    image.onload = () => { $(loading).hidden = true; image.hidden = false; refreshDisplay(); };
+    image.onerror = () => { $(loading).textContent = 'MRI image unavailable for this slice'; };
+    image.src = `/api/image/${encodeURIComponent(state.patient)}/${state.modality}/${state.index}?view=${view}&intensity=${$('enhancement-intensity').value}&t=${Date.now()}`;
+  };
+  load('mri-image', 'image-loading', 'original');
+  $('enhanced-panel').hidden = !$('enhanced-toggle').checked;
+  if ($('enhanced-toggle').checked) load('enhanced-image', 'enhanced-loading', 'enhanced');
   $('image-slice-tag').textContent = `SLICE ${String(state.index + 1).padStart(3, '0')}`;
   $('slice-count').textContent = `${state.index + 1} / ${state.result?.slice_count ?? '—'}`;
   $('prev').disabled = state.index <= 0;
@@ -124,16 +130,39 @@ function renderComparison(data) {
     }).join('')}</div>`;
   }).join('');
 }
+function pct(value) { return value == null || !Number.isFinite(Number(value)) ? 'N/A' : `${(Number(value) * 100).toFixed(2)}%`; }
+function renderFinalResults(data) {
+  const models = data.models || {};
+  const order = ['logistic_regression', 'random_forest', 'vqc_2', 'vqc_4', 'vqc_8'];
+  const fields = ['accuracy', 'precision', 'recall', 'f1', 'roc_auc'];
+  const best = Object.fromEntries(fields.map(field => [field, Math.max(...order.map(key => Number(models[key]?.[field])).filter(Number.isFinite))]));
+  $('test-cohort').textContent = `${data.patients ?? 'N/A'} patients · ${data.slices ?? 'N/A'} slices`;
+  $('final-comparison-body').innerHTML = order.map(key => {
+    const model = models[key] || {};
+    return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${Number(model[field]) === best[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}</tr>`;
+  }).join('');
+  const quantum = ['vqc_2', 'vqc_4', 'vqc_8'];
+  const qFields = [...fields, 'hybrid_dice'];
+  const qBest = Object.fromEntries(qFields.map(field => [field, Math.max(...quantum.map(key => Number(models[key]?.[field])).filter(Number.isFinite))]));
+  $('qubit-comparison-body').innerHTML = quantum.map(key => {
+    const model = models[key] || {};
+    return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${Number(model[field]) === qBest[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}<td class="${Number(model.hybrid_dice) === qBest.hybrid_dice ? 'best-metric' : ''}">${pct(model.hybrid_dice)}</td><td>${model.latency_ms == null ? 'N/A' : `${Number(model.latency_ms).toFixed(2)} ms`}</td></tr>`;
+  }).join('') + '<tr class="pending-row"><td>VQC-16</td><td colspan="7">Pending — model not yet trained and evaluated.</td></tr>';
+}
 async function init() {
   try {
     const data = await api('/api/patients'); state.patients = data.patients;
-    $('patient').innerHTML = state.patients.map(id => `<option value="${id}">${id}</option>`).join('');
+    if (data.no_tumor_example?.kind === 'patient') state.patients.push(data.no_tumor_example.patient_id);
+    $('patient').innerHTML = state.patients.map(id => `<option value="${id}">${id}${data.no_tumor_example?.kind === 'patient' && id === data.no_tumor_example.patient_id ? ' · No Tumor' : ''}</option>`).join('');
+    if (data.no_tumor_example?.kind === 'slice') setStatus(`No tumor-free validation patient found; empty slice example: ${data.no_tumor_example.patient_id}, slice ${data.no_tumor_example.slice_index + 1}`);
     $('patient').disabled = false; state.patient = state.patients[0]; $('patient').value = state.patient;
     $('modality-status').textContent = 'Validation patient ready'; $('analyze').disabled = false;
     setStatus(`${state.patients.length} permitted validation patients available`); loadMri();
   } catch (error) { $('patient').innerHTML = '<option>Validation cohort unavailable</option>'; setStatus(error.message, 'error'); }
   try { renderComparison(await api('/api/comparison')); }
   catch (error) { $('comparison-body').innerHTML = `<tr><td colspan="7">${error.message}</td></tr>`; }
+  try { renderFinalResults(await api('/api/final-test-results')); }
+  catch (error) { $('final-comparison-body').innerHTML = `<tr><td colspan="6">Final test results unavailable: ${error.message}</td></tr>`; $('qubit-comparison-body').innerHTML = `<tr><td colspan="8">Final test results unavailable: ${error.message}</td></tr>`; }
   try {
     const data = await api('/api/segmentation-metrics'); $('metric-slices').textContent = data.slices ?? '—';
     $('dice').textContent = fmt(data.metrics.dice); $('tumor-dice').textContent = fmt(data.metrics.tumor_positive_slice_dice);
@@ -161,6 +190,8 @@ $('zoom-in').addEventListener('click', () => setZoom(state.zoom + .2));
 $('zoom-out').addEventListener('click', () => setZoom(state.zoom - .2));
 $('fit').addEventListener('click', () => setZoom(1)); $('reset-zoom').addEventListener('click', () => setZoom(1));
 ['brightness', 'contrast'].forEach(id => $(id).addEventListener('input', refreshDisplay));
+$('enhanced-toggle').addEventListener('change', loadMri);
+$('enhancement-intensity').addEventListener('input', loadMri);
 $('reset-display').addEventListener('click', () => { $('brightness').value = 100; $('contrast').value = 100; setZoom(1); });
 $('menu-toggle').addEventListener('click', () => { const open = $('sidebar').classList.toggle('open'); $('menu-toggle').setAttribute('aria-expanded', String(open)); });
 document.querySelectorAll('.nav').forEach(link => link.addEventListener('click', () => { $('sidebar').classList.remove('open'); $('menu-toggle').setAttribute('aria-expanded', 'false'); document.querySelectorAll('.nav').forEach(item => item.classList.remove('active')); link.classList.add('active'); }));

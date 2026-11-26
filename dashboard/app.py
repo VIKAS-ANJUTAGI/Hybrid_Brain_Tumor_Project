@@ -30,6 +30,7 @@ QUANTUM_REPORTS = (
     RESULTS / "quantum_models_seed42_20261118T171424_499965Z" / "quantum_validation_results.json",
 )
 SEGMENTATION_REPORT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/segmentation_metrics.json"
+FINAL_RESULTS_DIR = RESULTS / "final_test_evaluation_20261120T190221Z"
 UNET_CHECKPOINT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/best_checkpoint.pt"
 MODEL_LABELS = {
     DetectionModel.LOGISTIC_REGRESSION: "Logistic Regression",
@@ -98,6 +99,35 @@ def _standard_metrics(values: dict | None) -> dict:
     return {"accuracy": values.get("accuracy"), "precision": values.get("precision"), "recall": values.get("recall"), "f1": values.get("f1_score"), "roc_auc": values.get("roc_auc")}
 
 
+def final_test_results() -> dict:
+    """Return frozen held-out test metrics from saved tabular artifacts only."""
+    rows: dict[str, dict] = {}
+    path = FINAL_RESULTS_DIR / "model_comparison.csv"
+    if path.is_file():
+        with path.open(newline="", encoding="utf-8") as stream:
+            for row in csv.DictReader(stream):
+                name = row["model"]
+                rows[name] = {
+                    "accuracy": float(row["detection_accuracy"]),
+                    "precision": float(row["detection_precision"]),
+                    "recall": float(row["detection_recall"]),
+                    "f1": float(row["detection_f1"]),
+                    "roc_auc": float(row["detection_roc_auc"]),
+                    "hybrid_dice": float(row["hybrid_global_dice"]),
+                    "latency_ms": None,
+                }
+    manifest = _json_file(FINAL_RESULTS_DIR / "experiment_manifest.json")
+    return {
+        "scope": "final_test",
+        "patients": manifest.get("patient_split_counts", {}).get("test"),
+        "slices": manifest.get("test_slice_count"),
+        "classical_training_samples": 2015,
+        "quantum_training_samples": 200,
+        "models": rows,
+        "pending_models": ["vqc_16"],
+    }
+
+
 def segmentation_metrics() -> dict:
     data = _json_file(SEGMENTATION_REPORT)
     values = data.get("metrics", {})
@@ -150,6 +180,20 @@ class DashboardService:
             self.allowed_patients = validation_patients()
         return self.allowed_patients
 
+    def no_tumor_example(self) -> dict:
+        """Verify complete masks from the permitted validation cohort only."""
+        first_empty_slice = None
+        for patient_id in self.patient_ids():
+            patient = self.get_patient(patient_id)
+            mask = np.asarray(patient.volumes["seg"])
+            if not np.any(mask):
+                return {"kind": "patient", "patient_id": patient_id}
+            if first_empty_slice is None:
+                empty = np.flatnonzero(~np.any(mask > 0, axis=(0, 1)))
+                if empty.size:
+                    first_empty_slice = {"kind": "slice", "patient_id": patient_id, "slice_index": int(empty[0])}
+        return first_empty_slice or {"kind": "none"}
+
     def get_patient(self, patient_id: str):
         if patient_id not in self.patient_ids():
             raise ValueError("Patient is not in the permitted validation cohort")
@@ -195,14 +239,22 @@ class DashboardService:
             "threshold": self.pipeline.threshold,
         }
 
-    def image(self, patient_id: str, modality: str, index: int) -> bytes:
+    def image(self, patient_id: str, modality: str, index: int, enhanced: bool = False, intensity: float = 2.0) -> bytes:
         if modality not in MODALITIES:
             raise ValueError("Unknown MRI modality")
         patient = self.get_patient(patient_id)
         volume = patient.volumes[modality]
         if index < 0 or index >= volume.shape[2]:
             raise ValueError("Slice index is outside this MRI volume")
-        return png_data(volume[:, :, index])
+        image = volume[:, :, index]
+        if enhanced:
+            import cv2
+            finite = np.nan_to_num(image.astype(np.float32))
+            low, high = np.percentile(finite, (1, 99))
+            scaled = np.clip((finite - low) / max(float(high - low), 1e-6) * 255, 0, 255).astype(np.uint8)
+            clahe = cv2.createCLAHE(clipLimit=float(np.clip(intensity, 1, 4)), tileGridSize=(8, 8))
+            image = clahe.apply(scaled)
+        return png_data(image)
 
     def segmentation_image(self, patient_id: str, model_name: str, index: int, kind: str) -> bytes:
         patient = self.get_patient(patient_id)
@@ -256,15 +308,18 @@ class Handler(BaseHTTPRequestHandler):
         parts = [unquote(p) for p in parsed.path.strip("/").split("/") if p]
         try:
             if parsed.path == "/api/patients":
-                self._json({"patients": self.server.service.patient_ids(), "split": "Validation"})
+                self._json({"patients": self.server.service.patient_ids(), "split": "Validation", "no_tumor_example": self.server.service.no_tumor_example()})
             elif parsed.path == "/api/comparison":
                 self._json(comparison_results())
+            elif parsed.path == "/api/final-test-results":
+                self._json(final_test_results())
             elif parsed.path == "/api/segmentation-metrics":
                 self._json(segmentation_metrics())
             elif len(parts) == 4 and parts[:2] == ["api", "analyze"]:
                 self._json(self.server.service.analyze(parts[2], parts[3]))
             elif len(parts) == 5 and parts[:2] == ["api", "image"]:
-                content = self.server.service.image(parts[2], parts[3], int(parts[4]))
+                query = parse_qs(parsed.query)
+                content = self.server.service.image(parts[2], parts[3], int(parts[4]), query.get("view", ["original"])[0] == "enhanced", float(query.get("intensity", [2])[0]))
                 self._bytes(content, "image/png")
             elif len(parts) == 6 and parts[:2] == ["api", "segment"]:
                 kind = parse_qs(parsed.query).get("kind", ["overlay"])[0]
