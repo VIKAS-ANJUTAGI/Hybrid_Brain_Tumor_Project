@@ -160,7 +160,7 @@ class HybridPipelineTests(unittest.TestCase):
         self.pipeline.detect_slice("patient-a", DetectionModel.RANDOM_FOREST, 3, features)
         self.assertEqual(classifier.predict_proba.call_count, 1)
 
-    def test_existing_saved_classical_and_pennylane_detectors_predict(self):
+    def test_existing_saved_classical_and_qiskit_detectors_predict(self):
         pipeline = HybridInferencePipeline()
         features = np.linspace(-1.0, 1.0, 16, dtype=np.float64)
         for model_name in (

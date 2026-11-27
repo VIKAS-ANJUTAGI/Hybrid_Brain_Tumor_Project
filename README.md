@@ -51,7 +51,7 @@ The component-level data flow and Mermaid diagrams are in [docs/architecture.md]
 
 ### Phase 3: quantum experiments
 
-`models/quantum/` contains dimensionality reduction, PennyLane feature embedding and variational circuits, a VQC classifier, and the training/evaluation pipeline. Saved experiments include VQC-2, VQC-4, and VQC-8. VQC-16 is deferred and is not supported by the integrated application. The quantum experiments used 200 training samples while the classical estimators used 2,015 training slices; this is not a matched-budget comparison. No quantum advantage is claimed.
+`models/quantum/` contains fitted feature reducers and a generic Qiskit VQC implementation for 2, 4, 8, and 16 qubits. VQC-2/4/8 use direct parameter imports from the archived PennyLane experiments; their reducers and training configuration were preserved. VQC-16 remains the hash-pinned Phase F.2 model. The quantum experiments used 200 training samples while the classical estimators used 2,015 training slices; this is not a matched-budget comparison. No quantum advantage is claimed.
 
 ### U-Net segmentation
 
@@ -69,9 +69,9 @@ These are the saved results from `results/final_test_evaluation_20261120T190221Z
 |---|---:|---:|---:|---:|---:|
 | Logistic Regression | 0.7247 | 0.5701 | 0.7722 | 0.6559 | 0.8644 |
 | Random Forest | 0.7290 | 0.5714 | 0.8101 | 0.6702 | 0.8635 |
-| VQC-2 | 0.3398 | 0.3398 | 1.0000 | 0.5072 | 0.5546 |
-| VQC-4 | 0.7527 | 0.5947 | 0.8544 | 0.7013 | 0.7709 |
-| VQC-8 | 0.7462 | 0.5901 | 0.8291 | 0.6895 | 0.7618 |
+| Qiskit VQC-2 | 0.3398 | 0.3398 | 1.0000 | 0.5072 | 0.5546 |
+| Qiskit VQC-4 | 0.7527 | 0.5947 | 0.8544 | 0.7013 | 0.7709 |
+| Qiskit VQC-8 | 0.7462 | 0.5901 | 0.8291 | 0.6895 | 0.7618 |
 
 VQC-2 predicted every test slice positive (307 false positives and 158 true positives). Classical models were trained on 2,015 samples; quantum models on 200. This unequal-budget comparison does not establish model superiority or quantum advantage.
 

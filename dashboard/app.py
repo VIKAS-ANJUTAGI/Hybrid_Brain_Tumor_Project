@@ -30,6 +30,18 @@ QUANTUM_REPORTS = (
     RESULTS / "quantum_models_seed42_20261118T170214_243106Z" / "quantum_validation_results.json",
     RESULTS / "quantum_models_seed42_20261118T171424_499965Z" / "quantum_validation_results.json",
 )
+QISKIT_VQC16_VALIDATION_METRICS = (
+    RESULTS
+    / "phase_f_qiskit_vqc16"
+    / "experiment_a_restart_20261126T184522_618066Z"
+    / "validation_metrics.json"
+)
+QISKIT_VQC16_TRAINING_CONFIG = (
+    RESULTS
+    / "phase_f_qiskit_vqc16"
+    / "experiment_a_restart_20261126T184522_618066Z"
+    / "training_config.json"
+)
 SEGMENTATION_REPORT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/segmentation_metrics.json"
 FINAL_RESULTS_DIR = RESULTS / "final_test_evaluation_20261120T190221Z"
 UNET_CHECKPOINT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/best_checkpoint.pt"
@@ -39,20 +51,21 @@ QISKIT_TEST_METRICS = (
     / "phase_f2_final_test_evaluation"
     / "test_metrics.json"
 )
+MIGRATED_QISKIT_TEST_METRICS = RESULTS / "phase_j_qiskit_migration_20261127" / "test_metrics.json"
 MODEL_LABELS = {
     DetectionModel.LOGISTIC_REGRESSION: "Logistic Regression",
     DetectionModel.RANDOM_FOREST: "Random Forest",
-    DetectionModel.VQC_2: "VQC-2",
-    DetectionModel.VQC_4: "VQC-4",
-    DetectionModel.VQC_8: "VQC-8",
+    DetectionModel.VQC_2: "Qiskit VQC-2",
+    DetectionModel.VQC_4: "Qiskit VQC-4",
+    DetectionModel.VQC_8: "Qiskit VQC-8",
     DetectionModel.QISKIT_VQC_16: "Qiskit VQC-16",
 }
 MODEL_FAMILIES = {
     DetectionModel.LOGISTIC_REGRESSION: ("Classical", "scikit-learn"),
     DetectionModel.RANDOM_FOREST: ("Classical", "scikit-learn"),
-    DetectionModel.VQC_2: ("PennyLane", "PennyLane"),
-    DetectionModel.VQC_4: ("PennyLane", "PennyLane"),
-    DetectionModel.VQC_8: ("PennyLane", "PennyLane"),
+    DetectionModel.VQC_2: ("Qiskit", "Qiskit"),
+    DetectionModel.VQC_4: ("Qiskit", "Qiskit"),
+    DetectionModel.VQC_8: ("Qiskit", "Qiskit"),
     DetectionModel.QISKIT_VQC_16: ("Qiskit", "Qiskit"),
 }
 QISKIT_VQC16_STATUS = "Trained and Evaluated — Experimental"
@@ -98,15 +111,23 @@ def comparison_results() -> dict:
             name = f"vqc_{qubits}"
             models[name] = _standard_metrics(metric)
             training_sizes[name] = report.get("training_hyperparameters", {}).get("sample_limit") or report.get("split_summaries", {}).get("train", {}).get("rows")
+    # Experiment A records Qiskit VQC-16 validation independently from the
+    # held-out test report. Read the saved full-cohort validation artifact.
+    qiskit_validation = _json_file(QISKIT_VQC16_VALIDATION_METRICS)
+    if qiskit_validation:
+        models[DetectionModel.QISKIT_VQC_16] = _standard_metrics(qiskit_validation)
+        models[DetectionModel.QISKIT_VQC_16]["validation_slices"] = qiskit_validation.get("n_slices")
+        models[DetectionModel.QISKIT_VQC_16]["validation_patients"] = len(qiskit_validation.get("patient_metrics", {}))
+        training_sizes[DetectionModel.QISKIT_VQC_16] = _json_file(QISKIT_VQC16_TRAINING_CONFIG).get("sample_limit")
     counts = _json_file(CLASSICAL_REPORT).get("split_summaries", {})
     for name, result in models.items():
-        result["validation_slices"] = counts.get("validation", {}).get("rows")
+        result.setdefault("validation_slices", counts.get("validation", {}).get("rows"))
         result["training_slices"] = training_sizes.get(name)
         result["experiment"] = "preliminary"
     return {
         "models": models,
         "metrics": ["accuracy", "precision", "recall", "f1", "roc_auc"],
-        "notes": ["Preliminary experiments; training sample sizes differ between model runs.", "All reported scores use validation.csv; no test split was read."],
+        "notes": ["Preliminary experiments; training sample sizes differ between model runs.", "All reported scores use validation.csv; no test split was read.", "Qiskit VQC-16 uses its saved Experiment A validation metrics (620 slices from four patients)."],
     }
 
 
@@ -158,6 +179,19 @@ def final_test_results() -> dict:
             "hybrid_dice": None,
             "latency_ms": None,
         }
+    migration_metrics = _json_file(MIGRATED_QISKIT_TEST_METRICS).get("models", {})
+    for key in ("vqc_2", "vqc_4", "vqc_8"):
+        if key in migration_metrics:
+            rows[key] = {
+                "accuracy": migration_metrics[key].get("accuracy"),
+                "precision": migration_metrics[key].get("precision"),
+                "recall": migration_metrics[key].get("recall"),
+                "specificity": migration_metrics[key].get("specificity"),
+                "f1": migration_metrics[key].get("f1_score"),
+                "roc_auc": migration_metrics[key].get("roc_auc"),
+                "hybrid_dice": None,
+                "latency_ms": None,
+            }
     return {
         "scope": "final_test",
         "patients": manifest.get("patient_split_counts", {}).get("test", 3),

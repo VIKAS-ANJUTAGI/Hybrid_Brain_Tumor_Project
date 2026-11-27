@@ -15,8 +15,10 @@ opencv-python
 requests
 synapseclient
 
-# Quantum Machine Learning (Phase 3)
-pennylane
+# Quantum Machine Learning with Qiskit
+qiskit==2.6.1
+qiskit-aer==0.18.4
+qiskit-machine-learning==0.9.1
 
 # 2D whole-tumor segmentation baseline (CPU execution)
 torch

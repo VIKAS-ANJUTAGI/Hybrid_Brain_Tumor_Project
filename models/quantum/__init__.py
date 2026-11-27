@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 from models.quantum.dim_reduction import QuantumDimensionalityReducer
-from models.quantum.embeddings import create_angle_embedding
-from models.quantum.ansatz import create_ansatz
-from models.quantum.vqc_model import VariationalQuantumClassifier
+from models.quantum.qiskit_vqc import QiskitVQC, build_vqc_circuit, load_qiskit_vqc_with_reducer
 
 __all__ = [
     "QuantumDimensionalityReducer",
-    "create_angle_embedding",
-    "create_ansatz",
-    "VariationalQuantumClassifier",
+    "QiskitVQC",
+    "build_vqc_circuit",
+    "load_qiskit_vqc_with_reducer",
 ]

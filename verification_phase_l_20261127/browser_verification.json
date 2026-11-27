@@ -1,0 +1,41 @@
+{
+  "browser": "Chrome",
+  "viewport": {
+    "width": 1440,
+    "height": 1100
+  },
+  "screenshots": {
+    "achievement_overview": "C:\\Users\\Vikas Anjutagi\\OneDrive\\Desktop\\mini prolect\\Hybrid_Brain_Tumor_Project\\verification_phase_l_20261127\\screenshots\\01_achievement_dashboard_desktop_1440x1100.png",
+    "live_mri_workbench": "C:\\Users\\Vikas Anjutagi\\OneDrive\\Desktop\\mini prolect\\Hybrid_Brain_Tumor_Project\\verification_phase_l_20261127\\screenshots\\02_live_mri_workbench_desktop_1440x1100.png"
+  },
+  "checks": {
+    "achievement_hero": "A complete quantum-to-imaging research workflow",
+    "complete_qiskit_model_family": "QISKIT MODEL FAMILY\nVQC-2\nVQC-4\nVQC-8\nVQC-16",
+    "numerical_equivalence_milestone": "02\nNumerical equivalence\n\nVQC-2/4/8 expectation, probability, prediction and gradient parity passed.\n\nPASSED",
+    "vqc16_recall_75_95": true,
+    "vqc16_roc_auc_72_55": true,
+    "vqc4_accuracy_75_27": true,
+    "vqc4_f1_70_13": true,
+    "complete_final_test_rows": 6,
+    "complete_quantum_rows": 4,
+    "final_test_cohort": "3 patients, 465 slices",
+    "no_tumor_slice_example": "No-Tumor Slice Example \u00b7 BraTS-GLI-00003-000, slice 1",
+    "original_enhanced_mri_images": [
+      {
+        "src": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=original&intensity=2&t=1795765073082",
+        "width": 400,
+        "height": 400,
+        "complete": true
+      },
+      {
+        "src": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=enhanced&intensity=2&t=1795765073082",
+        "width": 400,
+        "height": 400,
+        "complete": true
+      }
+    ],
+    "live_qiskit_prediction_source": "Qiskit \u00b7 live inference (Phase F.2 frozen Qiskit model and paired reducer)",
+    "api_errors": [],
+    "javascript_errors": []
+  }
+}

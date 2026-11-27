@@ -12,7 +12,7 @@ flowchart TD
   D --> E[Axial slice feature extraction: 16 values]
   E --> F[Logistic Regression]
   E --> G[Random Forest]
-  E --> H[Feature reducer + PennyLane VQC]
+  E --> H[Feature reducer + Qiskit VQC-2 / 4 / 8]
   E --> Q[Hash-pinned Qiskit VQC-16 + paired reducer]
   D --> I[Four-channel axial slices]
   I --> J[Binary whole-tumor 2D U-Net]
@@ -69,7 +69,7 @@ flowchart LR
   E --> F[Binary VQC probability]
 ```
 
-The PennyLane implementation is in `models/quantum/embeddings.py`, `ansatz.py`, `dim_reduction.py`, and `vqc_model.py`; the pipeline loads each model with its paired reducer. PennyLane VQC-2, VQC-4, and VQC-8 remain supported. Qiskit VQC-16 is a separate experimental detector loaded from the hash-pinned Phase F.2 model and matching reducer by `models/quantum/qiskit_artifact_loader.py`. Its reducer retains the 16 ordered slice features, standardizes them using the saved fit, and maps them to clipped angles in [-pi, pi]. Its 0.5 output threshold predicts whether an axial slice has any nonzero segmentation-mask voxel; it is not a patient-level diagnosis. The 200-sample model and three-patient held-out test results do not establish clinical reliability or quantum advantage.
+All four VQCs use Qiskit. The generic circuit in `models/quantum/qiskit_vqc.py` preserves Y angle embedding, two ordered Ry/Rz rotation layers, the original linear/circular CNOT topology, and Z measurement on qubit 0. VQC-2/4/8 use the migrated historical parameters and their original fitted reducers; VQC-16 remains the separately hash-pinned Phase F.2 model loaded by `models/quantum/qiskit_artifact_loader.py`. Every VQC uses its paired reducer and predicts whether an axial slice has any nonzero segmentation-mask voxel at threshold 0.5; it is not a patient-level diagnosis. The 200-sample models and three-patient held-out test results do not establish clinical reliability or quantum advantage. Historical PennyLane source is retained under `archive/pennylane_source/` for research provenance and is not imported by the application.
 
 ## 5. U-Net encoder-decoder
 

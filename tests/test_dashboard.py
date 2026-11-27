@@ -45,7 +45,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(data["classical_training_samples"], 2015)
         self.assertEqual(data["quantum_training_samples"], 200)
         self.assertAlmostEqual(data["models"]["logistic_regression"]["accuracy"], 0.7247, places=4)
-        self.assertAlmostEqual(data["models"]["vqc_4"]["hybrid_dice"], 0.5857, places=4)
+        self.assertIsNone(data["models"]["vqc_4"]["hybrid_dice"])
         self.assertIsNone(data["models"]["vqc_8"]["latency_ms"])
         qiskit = data["models"][DetectionModel.QISKIT_VQC_16]
         self.assertAlmostEqual(qiskit["accuracy"], 0.576344, places=6)
@@ -54,6 +54,21 @@ class DashboardTests(unittest.TestCase):
         self.assertAlmostEqual(qiskit["specificity"], 0.482085, places=6)
         self.assertAlmostEqual(qiskit["f1"], 0.549199, places=6)
         self.assertAlmostEqual(qiskit["roc_auc"], 0.725539, places=6)
+
+    def test_qiskit_vqc16_validation_uses_experiment_a_saved_validation_metrics(self):
+        data = app.comparison_results()
+        qiskit = data["models"][DetectionModel.QISKIT_VQC_16]
+        self.assertAlmostEqual(qiskit["accuracy"], 0.612903, places=6)
+        self.assertAlmostEqual(qiskit["precision"], 0.494595, places=6)
+        self.assertAlmostEqual(qiskit["recall"], 0.775424, places=6)
+        self.assertAlmostEqual(qiskit["specificity"], 0.513021, places=6)
+        self.assertAlmostEqual(qiskit["f1"], 0.603960, places=6)
+        self.assertAlmostEqual(qiskit["roc_auc"], 0.716389, places=6)
+        self.assertEqual(qiskit["validation_slices"], 620)
+        self.assertEqual(qiskit["validation_patients"], 4)
+        self.assertEqual(qiskit["training_slices"], 200)
+        self.assertEqual(data["models"][DetectionModel.VQC_8]["accuracy"], 0.7645161290322581)
+        self.assertAlmostEqual(app.final_test_results()["models"][DetectionModel.QISKIT_VQC_16]["accuracy"], 0.576344, places=6)
 
     def test_final_results_panel_and_metric_guide_are_in_dashboard(self):
         html = (Path(app.ROOT) / "dashboard/static/index.html").read_text(encoding="utf-8-sig")
@@ -65,7 +80,7 @@ class DashboardTests(unittest.TestCase):
             "Per-patient Accuracy",
             "Segmentation Dice",
             "Classical detection",
-            "PennyLane quantum models",
+            "Qiskit quantum models",
             "Qiskit quantum models",
             "Qiskit VQC-16 · Trained and Evaluated — Experimental",
             "Experimental quantum slice classifier. Evaluated on 465 slices from three held-out patients. Performance does not establish clinical reliability or quantum advantage.",
@@ -112,6 +127,18 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(qiskit["family"], "Qiskit")
         self.assertEqual(qiskit["status"], app.QISKIT_VQC16_STATUS)
         self.assertTrue(qiskit["selectable"])
+
+    def test_all_four_vqcs_are_advertised_as_qiskit(self):
+        registry = app.model_registry()["models"]
+        quantum = [item for item in registry if item["id"] in (
+            DetectionModel.VQC_2, DetectionModel.VQC_4,
+            DetectionModel.VQC_8, DetectionModel.QISKIT_VQC_16,
+        )]
+        self.assertEqual(len(quantum), 4)
+        self.assertTrue(all(item["family"] == item["engine"] == "Qiskit" for item in quantum))
+        self.assertEqual([item["label"] for item in quantum], [
+            "Qiskit VQC-2", "Qiskit VQC-4", "Qiskit VQC-8", "Qiskit VQC-16",
+        ])
 
     def test_slice_navigation_visualizes_modality_and_rejects_invalid_index(self):
         png = self.service.image(self.patient_id, "t2f", 2)

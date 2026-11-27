@@ -11,7 +11,7 @@ python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 ```
 
-If the Python launcher is unavailable, use the installed Python 3.11 executable to create the environment. The requirements include NumPy, NiBabel, pandas, scikit-learn, joblib, matplotlib, OpenCV, Synapse client, PennyLane, and PyTorch. Dependency versions are not pinned, so this file does not promise an identical environment across machines.
+If the Python launcher is unavailable, use the installed Python 3.11 executable to create the environment. The requirements include NumPy, NiBabel, pandas, scikit-learn, joblib, matplotlib, OpenCV, Synapse client, Qiskit, and PyTorch.
 
 ## Dataset location and preparation
 
@@ -40,24 +40,16 @@ python -m models.classical.train_baselines `
 
 This is the reproducible training workflow, not a required setup step for opening the dashboard when the saved artifacts already exist.
 
-## Quantum model training
+## Quantum model inference
 
-The PennyLane training CLI accepts an explicit qubit list. Keep this workflow to 2, 4, and 8 qubits; do not use its default list to retrain or overwrite the separately frozen Qiskit VQC-16. The command below uses the experiment's 200-sample cap and writes new artifacts:
+Phase J uses direct parameter migration and does not retrain VQC-2/4/8. The historical PennyLane training source and original artifacts are retained for provenance; the active application does not import PennyLane. Migrated Qiskit model and reducer files are stored separately in `results/phase_j_qiskit_migration_20261127/`.
 
 ```powershell
-python -m models.quantum.train_quantum `
-  --dataset-dir results\phase2_full_dataset_seed42_reproduction `
-  --results-root results `
-  --seed 42 `
-  --qubits 2 4 8 `
-  --sample-limit 200
-```
-
-The CLI also accepts `--layers`, `--epochs`, and `--batch-size`. The saved experiments are in the result directories listed below. The command is documented for reproducibility; it is not needed for inference with existing artifacts.
+The generic circuit and inference model support 2, 4, 8, and 16 qubits. The imported weight tensors retain shape `(2, n_qubits, 2)`, and inference uses the experiment's frozen scale and bias.
 
 ### Frozen Qiskit VQC-16 inference
 
-The dashboard's Qiskit VQC-16 option uses only the Phase F.2 frozen model and paired reducer under `results/phase_f_qiskit_vqc16/phase_f2_final_test_evaluation/frozen_candidate/`. The loader checks both pinned SHA-256 digests and the 16-feature/two-layer/64-parameter model configuration; it does not train or refit preprocessing. Keep Qiskit dependencies in a separate environment installed from `qiskit-requirements.txt`, and run the dashboard with that environment's Python interpreter when using Qiskit inference. The standard environment continues to support the classical models, PennyLane VQCs, and U-Net.
+The dashboard's Qiskit VQC-16 option uses only the Phase F.2 frozen model and paired reducer under `results/phase_f_qiskit_vqc16/phase_f2_final_test_evaluation/frozen_candidate/`. The loader checks both pinned SHA-256 digests and the 16-feature/two-layer/64-parameter model configuration; it does not train or refit preprocessing. The full `requirements.txt` installs the active Qiskit and U-Net dependencies.
 
 ## U-Net training
 
@@ -79,13 +71,13 @@ The dashboard loads these existing artifacts by default:
 |---|---|
 | Logistic Regression | `results/classical_baselines_seed42_20261118T170148_799890Z/logistic_regression.joblib` |
 | Random Forest | `results/classical_baselines_seed42_20261118T170148_799890Z/random_forest.joblib` |
-| VQC-2 | `results/quantum_models_seed42_20261118T170214_243106Z/vqc_2qubit.joblib` and `reducer_2qubit.joblib` in the same directory |
-| VQC-4 | `results/quantum_models_seed42_20261118T170214_243106Z/vqc_4qubit.joblib` and `reducer_4qubit.joblib` in the same directory |
-| VQC-8 | `results/quantum_models_seed42_20261118T171424_499965Z/vqc_8qubit.joblib` and `reducer_8qubit.joblib` in the same directory |
+| Qiskit VQC-2 | `results/phase_j_qiskit_migration_20261127/vqc_2qubit.joblib` and `reducer_2qubit.joblib` in the same directory |
+| Qiskit VQC-4 | `results/phase_j_qiskit_migration_20261127/vqc_4qubit.joblib` and `reducer_4qubit.joblib` in the same directory |
+| Qiskit VQC-8 | `results/phase_j_qiskit_migration_20261127/vqc_8qubit.joblib` and `reducer_8qubit.joblib` in the same directory |
 | Qiskit VQC-16 | `results/phase_f_qiskit_vqc16/phase_f2_final_test_evaluation/frozen_candidate/qiskit_vqc16.joblib` and `reducer_16qubit.joblib` in the same directory |
 | U-Net | `results/segmentation_runs/unet_baseline_20261120T173712Z/best_checkpoint.pt` |
 
-The dashboard also needs `results/phase2_full_dataset_seed42/validation.csv`, the segmentation checkpoint's validation-patient metadata, and accessible MRI volumes for permitted validation patients. Saved comparison displays additionally use classical and quantum validation JSON plus U-Net `segmentation_metrics.json`. If required artifacts or validation data are missing, the dashboard reports an unavailable-artifact or validation-data error; it does not train replacement models. It intersects validation CSV patients with checkpoint validation IDs and keeps the held-out test cohort out of the interactive selector.
+The dashboard also needs `results/phase2_full_dataset_seed42/validation.csv`, the segmentation checkpoint's validation-patient metadata, and accessible MRI volumes for permitted validation patients. Saved comparison displays use recorded validation reports and the separate Phase J inference-only test metrics for VQC-2/4/8; the Phase F.2 VQC-16 metrics remain unchanged. If required artifacts or validation data are missing, the dashboard reports an unavailable-artifact or validation-data error; it does not train replacement models. It intersects validation CSV patients with checkpoint validation IDs and keeps the held-out test cohort out of the interactive selector.
 
 The `/api/health` route reports service/artifact presence, and `/api/models` lists detector families and availability. Qiskit metrics shown in the held-out comparison come from the frozen `test_metrics.json`; dashboard predictions are computed live and never read from `test_predictions.csv`.
 

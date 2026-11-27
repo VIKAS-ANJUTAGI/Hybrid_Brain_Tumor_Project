@@ -25,8 +25,7 @@ from models.classical.train_baselines import (
     _read_feature_columns,
     _read_split,
 )
-from models.quantum.dim_reduction import QuantumDimensionalityReducer
-from models.quantum.vqc_model import VariationalQuantumClassifier
+from models.quantum.qiskit_vqc import load_qiskit_vqc_with_reducer
 
 
 def evaluate_estimator(
@@ -108,8 +107,7 @@ def compare_models(
         reducer_file = quantum_dir / f"reducer_{n_qubits}qubit.joblib"
 
         if vqc_file.is_file() and reducer_file.is_file():
-            reducer = QuantumDimensionalityReducer.load(reducer_file)
-            vqc = VariationalQuantumClassifier.load(str(vqc_file))
+            vqc, reducer = load_qiskit_vqc_with_reducer(vqc_file, reducer_file)
 
             x_val_angles = reducer.transform(x_val_arr)
             comparison_results[vqc_name] = evaluate_estimator(

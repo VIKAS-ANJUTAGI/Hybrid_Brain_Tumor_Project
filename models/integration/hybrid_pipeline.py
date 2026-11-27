@@ -19,7 +19,7 @@ from config import settings
 from feature_extraction.slice_features import extract_slice_features
 from preprocessing.normalization import normalize_mri
 from models.quantum.dim_reduction import QuantumDimensionalityReducer
-from models.quantum.vqc_model import VariationalQuantumClassifier
+from models.quantum.qiskit_vqc import load_qiskit_vqc_with_reducer
 from models.segmentation.inference import (
     predict_slice,
     prepare_axial_slice,
@@ -42,7 +42,7 @@ class DetectionModel:
     VQC_4 = "vqc_4"
     VQC_8 = "vqc_8"
     QISKIT_VQC_16 = "qiskit_vqc_16"
-    PENNYLANE_MODELS = (VQC_2, VQC_4, VQC_8)
+    QISKIT_MODELS = (VQC_2, VQC_4, VQC_8, QISKIT_VQC_16)
     SUPPORTED = (
         LOGISTIC_REGRESSION,
         RANDOM_FOREST,
@@ -109,9 +109,9 @@ class HybridInferencePipeline:
         root = Path(__file__).resolve().parents[2]
         self.classical_artifact_dir = Path(classical_artifact_dir or root / "results/classical_baselines_seed42_20261118T170148_799890Z")
         default_quantum = {
-            2: root / "results/quantum_models_seed42_20261118T170214_243106Z",
-            4: root / "results/quantum_models_seed42_20261118T170214_243106Z",
-            8: root / "results/quantum_models_seed42_20261118T171424_499965Z",
+            2: root / "results/phase_j_qiskit_migration_20261127",
+            4: root / "results/phase_j_qiskit_migration_20261127",
+            8: root / "results/phase_j_qiskit_migration_20261127",
         }
         if quantum_artifact_dirs:
             default_quantum.update({int(k): Path(v) for k, v in quantum_artifact_dirs.items()})
@@ -187,11 +187,16 @@ class HybridInferencePipeline:
             directory = Path(self.quantum_artifact_dirs[qubits])
             model_path = self._require(directory / f"vqc_{qubits}qubit.joblib", f"VQC-{qubits}")
             reducer_path = self._require(directory / f"reducer_{qubits}qubit.joblib", f"VQC-{qubits} preprocessing")
-            key = ("vqc", str(model_path.resolve()) + ":" + _file_digest(reducer_path))
+            key = ("qiskit_vqc", str(model_path.resolve()) + ":" + _file_digest(reducer_path))
             with _CACHE_LOCK:
                 cached = _MODEL_CACHE.get(key)
                 if cached is None:
-                    cached = (VariationalQuantumClassifier.load(model_path), QuantumDimensionalityReducer.load(reducer_path))
+                    try:
+                        cached = load_qiskit_vqc_with_reducer(model_path, reducer_path)
+                    except (TypeError, ValueError) as exc:
+                        raise ModelArtifactError(
+                            f"Invalid Qiskit VQC-{qubits} model or reducer artifact: {exc}"
+                        ) from exc
                     _MODEL_CACHE[key] = cached
             model = cached
             path = model_path
@@ -227,12 +232,7 @@ class HybridInferencePipeline:
         if values.shape != (16,) or not np.isfinite(values).all():
             raise ValueError(f"slice features must be 16 finite values, got {values.shape}")
         started = time.perf_counter()
-        if model_name in DetectionModel.PENNYLANE_MODELS:
-            classifier, reducer = model
-            prediction_input = reducer.transform(values.reshape(1, 16))
-            probabilities = classifier.predict_proba(prediction_input)
-            classes = classifier.classes_
-        elif model_name == DetectionModel.QISKIT_VQC_16:
+        if model_name in DetectionModel.QISKIT_MODELS:
             classifier, reducer = model
             prediction_input = reducer.transform(values.reshape(1, 16))
             probabilities = classifier.predict_proba(prediction_input)

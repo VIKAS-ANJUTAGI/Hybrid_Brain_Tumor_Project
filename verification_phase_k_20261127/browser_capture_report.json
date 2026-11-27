@@ -1,0 +1,26 @@
+{
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "screenshots": {
+    "01_evaluation_overview_1440x1000.png": "C:\\Users\\Vikas Anjutagi\\OneDrive\\Desktop\\mini prolect\\Hybrid_Brain_Tumor_Project\\verification_phase_k_20261127\\screenshots\\01_evaluation_overview_1440x1000.png",
+    "02_held_out_model_comparison_1440x1000.png": "C:\\Users\\Vikas Anjutagi\\OneDrive\\Desktop\\mini prolect\\Hybrid_Brain_Tumor_Project\\verification_phase_k_20261127\\screenshots\\02_held_out_model_comparison_1440x1000.png",
+    "03_quantum_model_comparison_1440x1000.png": "C:\\Users\\Vikas Anjutagi\\OneDrive\\Desktop\\mini prolect\\Hybrid_Brain_Tumor_Project\\verification_phase_k_20261127\\screenshots\\03_quantum_model_comparison_1440x1000.png",
+    "04_unet_segmentation_evaluation_1440x1000.png": "C:\\Users\\Vikas Anjutagi\\OneDrive\\Desktop\\mini prolect\\Hybrid_Brain_Tumor_Project\\verification_phase_k_20261127\\screenshots\\04_unet_segmentation_evaluation_1440x1000.png",
+    "05_validation_and_scientific_disclosure_1440x1000.png": "C:\\Users\\Vikas Anjutagi\\OneDrive\\Desktop\\mini prolect\\Hybrid_Brain_Tumor_Project\\verification_phase_k_20261127\\screenshots\\05_validation_and_scientific_disclosure_1440x1000.png"
+  },
+  "checks": {
+    "final_test_rows": 6,
+    "quantum_test_rows": 4,
+    "validation_rows": 6,
+    "final_cohort": "3 patients, 465 slices",
+    "segmentation_cohort": "VALIDATION \u00b7 620 SLICES",
+    "unet_dice": "66.1%",
+    "unet_iou": "61.7%",
+    "test_chart_groups": 3,
+    "quantum_chart_svg": 1,
+    "disclosure_visible_text": "i\nINTERPRETATION & LIMITATIONS\nScientific disclosure\n\nExperimental quantum slice classifier. Evaluated on 465 slices from three held-out patients. Performance does not establish clinical reliability or quantum advantage.\n\nClassical models used 2,015 training samples; quantum models used 200.\nThe final held-out test cohort contains three patients and 465 slices.\nVQC-16 is an experimental Qiskit classifier.\nThe target represents slice-level tumor-mask presence, not definitive patient-level diagnosis.\nNo quantum advantage or clinical reliability has been established.\nExperimental research prototype \u00b7 Not a clinical diagnostic device",
+    "javascript_errors": []
+  }
+}

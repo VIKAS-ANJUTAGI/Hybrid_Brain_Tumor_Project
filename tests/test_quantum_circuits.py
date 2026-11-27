@@ -1,43 +1,23 @@
-"""Unit tests for quantum angle embedding and ansatz circuits."""
+"""Architecture checks for all supported Qiskit VQC sizes."""
 
-from __future__ import annotations
-
-import unittest
 import numpy as np
-import pennylane as qml
+from qiskit.primitives import StatevectorEstimator
 
-from models.quantum.ansatz import create_ansatz, get_ansatz_weight_shape
-from models.quantum.embeddings import create_angle_embedding
-
-
-class QuantumCircuitTests(unittest.TestCase):
-    def test_angle_embedding_validates_dimensions(self) -> None:
-        with self.assertRaises(ValueError):
-            create_angle_embedding([0.1, 0.2], wires=[0, 1, 2])
-
-    def test_ansatz_weight_shape(self) -> None:
-        self.assertEqual(get_ansatz_weight_shape(2, 4), (2, 4, 2))
-        self.assertEqual(get_ansatz_weight_shape(3, 8), (3, 8, 2))
-        self.assertEqual(get_ansatz_weight_shape(1, 16), (1, 16, 2))
-
-    def test_circuit_execution_all_qubit_configurations(self) -> None:
-        for n_qubits in (2, 4, 8, 16):
-            with self.subTest(n_qubits=n_qubits):
-                dev = qml.device("default.qubit", wires=n_qubits)
-
-                @qml.qnode(dev)
-                def full_circuit(features, weights):
-                    create_angle_embedding(features, wires=range(n_qubits), rotation="Y")
-                    create_ansatz(weights, wires=range(n_qubits), entanglement="circular")
-                    return qml.expval(qml.PauliZ(0))
-
-                sample_features = np.zeros(n_qubits)
-                sample_weights = np.zeros((1, n_qubits, 2))
-
-                result = full_circuit(sample_features, sample_weights)
-                # For zero rotation angles, state is |00...0>, expval(PauliZ(0)) must be exactly 1.0
-                self.assertAlmostEqual(float(result), 1.0, places=5)
+from models.quantum.qiskit_vqc import build_vqc_circuit
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_architecture_and_zero_angle_expectation_for_all_models():
+    estimator = StatevectorEstimator(default_precision=0.0)
+    for n_qubits in (2, 4, 8, 16):
+        spec = build_vqc_circuit(n_qubits, 2)
+        assert len(spec.input_params) == n_qubits
+        assert len(spec.weight_params) == 4 * n_qubits
+        assert spec.observable.num_qubits == n_qubits
+        assert spec.circuit.count_ops().get("ry") == 3 * n_qubits
+        assert spec.circuit.count_ops().get("rz") == 2 * n_qubits
+        expected_cx_per_layer = n_qubits - 1 + int(n_qubits > 2)
+        assert spec.circuit.count_ops().get("cx") == 2 * expected_cx_per_layer
+        values = {p: 0.0 for p in (*spec.input_params, *spec.weight_params)}
+        bound = spec.circuit.assign_parameters(values)
+        result = estimator.run([(bound, spec.observable)]).result()[0].data.evs
+        np.testing.assert_allclose(result, 1.0, atol=1e-15, rtol=0)
