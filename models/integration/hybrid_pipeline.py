@@ -41,7 +41,28 @@ class DetectionModel:
     VQC_2 = "vqc_2"
     VQC_4 = "vqc_4"
     VQC_8 = "vqc_8"
-    SUPPORTED = (LOGISTIC_REGRESSION, RANDOM_FOREST, VQC_2, VQC_4, VQC_8)
+    QISKIT_VQC_16 = "qiskit_vqc_16"
+    PENNYLANE_MODELS = (VQC_2, VQC_4, VQC_8)
+    SUPPORTED = (
+        LOGISTIC_REGRESSION,
+        RANDOM_FOREST,
+        VQC_2,
+        VQC_4,
+        VQC_8,
+        QISKIT_VQC_16,
+    )
+
+
+DETECTION_THRESHOLD = 0.5
+QISKIT_VQC16_MODEL_PATH = (
+    Path(__file__).resolve().parents[2]
+    / "results"
+    / "phase_f_qiskit_vqc16"
+    / "phase_f2_final_test_evaluation"
+    / "frozen_candidate"
+    / "qiskit_vqc16.joblib"
+)
+QISKIT_VQC16_REDUCER_PATH = QISKIT_VQC16_MODEL_PATH.with_name("reducer_16qubit.joblib")
 
 
 _MODEL_CACHE: dict[tuple[str, str], object] = {}
@@ -77,6 +98,8 @@ class HybridInferencePipeline:
         *,
         classical_artifact_dir: str | Path | None = None,
         quantum_artifact_dirs: Mapping[int, str | Path] | None = None,
+        qiskit_vqc16_model_path: str | Path | None = None,
+        qiskit_vqc16_reducer_path: str | Path | None = None,
         unet_checkpoint: str | Path | None = None,
         device: str | torch.device = "cpu",
         threshold: float = 0.5,
@@ -93,6 +116,12 @@ class HybridInferencePipeline:
         if quantum_artifact_dirs:
             default_quantum.update({int(k): Path(v) for k, v in quantum_artifact_dirs.items()})
         self.quantum_artifact_dirs = default_quantum
+        self.qiskit_vqc16_model_path = Path(
+            qiskit_vqc16_model_path or QISKIT_VQC16_MODEL_PATH
+        )
+        self.qiskit_vqc16_reducer_path = Path(
+            qiskit_vqc16_reducer_path or QISKIT_VQC16_REDUCER_PATH
+        )
         self.unet_checkpoint = Path(unet_checkpoint or root / "results/segmentation_runs/unet_baseline_20261120T173712Z/best_checkpoint.pt")
         self.device = torch.device(device)
         if not 0.0 <= threshold <= 1.0:
@@ -129,6 +158,30 @@ class HybridInferencePipeline:
                     model = joblib.load(path)
                     _MODEL_CACHE[key] = model
             artifact_version = _file_digest(path)
+        elif model_name == DetectionModel.QISKIT_VQC_16:
+            model_path = self._require(self.qiskit_vqc16_model_path, "Qiskit VQC-16 model")
+            reducer_path = self._require(
+                self.qiskit_vqc16_reducer_path, "Qiskit VQC-16 paired reducer"
+            )
+            model_hash, reducer_hash = _file_digest(model_path), _file_digest(reducer_path)
+            key = ("qiskit_vqc16", f"{model_path.resolve()}:{reducer_path.resolve()}:{model_hash}:{reducer_hash}")
+            with _CACHE_LOCK:
+                cached = _MODEL_CACHE.get(key)
+                if cached is None:
+                    from models.quantum.qiskit_artifact_loader import load_frozen_qiskit_vqc16
+
+                    try:
+                        cached = load_frozen_qiskit_vqc16(model_path, reducer_path)
+                    except (TypeError, ValueError) as exc:
+                        raise ModelArtifactError(
+                            f"Invalid Qiskit VQC-16 model or reducer artifact: {exc}"
+                        ) from exc
+                    _MODEL_CACHE[key] = cached
+            model = cached
+            path = model_path
+            artifact_version = hashlib.sha256(
+                f"{model_hash}:{reducer_hash}".encode("ascii")
+            ).hexdigest()
         else:
             qubits = int(model_name.split("_")[1])
             directory = Path(self.quantum_artifact_dirs[qubits])
@@ -174,16 +227,43 @@ class HybridInferencePipeline:
         if values.shape != (16,) or not np.isfinite(values).all():
             raise ValueError(f"slice features must be 16 finite values, got {values.shape}")
         started = time.perf_counter()
-        if model_name.startswith("vqc_"):
+        if model_name in DetectionModel.PENNYLANE_MODELS:
             classifier, reducer = model
             prediction_input = reducer.transform(values.reshape(1, 16))
             probabilities = classifier.predict_proba(prediction_input)
+            classes = classifier.classes_
+        elif model_name == DetectionModel.QISKIT_VQC_16:
+            classifier, reducer = model
+            prediction_input = reducer.transform(values.reshape(1, 16))
+            probabilities = classifier.predict_proba(prediction_input)
+            classes = classifier.classes_
         else:
             # The classical artifacts were fitted with named manifest columns.
             prediction_input = pd.DataFrame([values], columns=feature_columns())
             probabilities = model.predict_proba(prediction_input)
-        probability = float(probabilities[0, list(model[0].classes_).index(1)] if model_name.startswith("vqc_") else probabilities[0, list(model.classes_).index(1)])
-        result = DetectionResult(patient_id, model_name, int(slice_index), probability, int(probability >= 0.5), time.perf_counter() - started)
+            classes = model.classes_
+        probabilities = np.asarray(probabilities, dtype=np.float64)
+        if probabilities.shape != (1, len(classes)):
+            raise ValueError(
+                f"{model_name} returned probability shape {probabilities.shape}; "
+                f"expected (1, {len(classes)})"
+            )
+        if not np.isfinite(probabilities).all() or np.any(probabilities < 0.0) or np.any(probabilities > 1.0):
+            raise ValueError(f"{model_name} returned probabilities outside [0, 1]")
+        class_order = list(classes)
+        if 0 not in class_order or 1 not in class_order:
+            raise ValueError(f"{model_name} must expose both negative class 0 and positive class 1")
+        if not np.isclose(float(probabilities.sum()), 1.0, atol=1e-8):
+            raise ValueError(f"{model_name} class probabilities must sum to 1")
+        probability = float(probabilities[0, class_order.index(1)])
+        result = DetectionResult(
+            patient_id,
+            model_name,
+            int(slice_index),
+            probability,
+            int(probability >= DETECTION_THRESHOLD),
+            time.perf_counter() - started,
+        )
         self._detection_cache[cache_key] = result
         return result
 

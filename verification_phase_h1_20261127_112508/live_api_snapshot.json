@@ -1,0 +1,78 @@
+﻿{
+    "health":  {
+                   "status":  "ok",
+                   "qiskit_vqc16":  {
+                                        "status":  "Trained and Evaluated — Experimental",
+                                        "artifacts_present":  true
+                                    }
+               },
+    "models":  {
+                   "models":  [
+                                  {
+                                      "id":  "logistic_regression",
+                                      "label":  "Logistic Regression",
+                                      "family":  "Classical",
+                                      "engine":  "scikit-learn",
+                                      "status":  "Available",
+                                      "selectable":  true
+                                  },
+                                  {
+                                      "id":  "random_forest",
+                                      "label":  "Random Forest",
+                                      "family":  "Classical",
+                                      "engine":  "scikit-learn",
+                                      "status":  "Available",
+                                      "selectable":  true
+                                  },
+                                  {
+                                      "id":  "vqc_2",
+                                      "label":  "VQC-2",
+                                      "family":  "PennyLane",
+                                      "engine":  "PennyLane",
+                                      "status":  "Available",
+                                      "selectable":  true
+                                  },
+                                  {
+                                      "id":  "vqc_4",
+                                      "label":  "VQC-4",
+                                      "family":  "PennyLane",
+                                      "engine":  "PennyLane",
+                                      "status":  "Available",
+                                      "selectable":  true
+                                  },
+                                  {
+                                      "id":  "vqc_8",
+                                      "label":  "VQC-8",
+                                      "family":  "PennyLane",
+                                      "engine":  "PennyLane",
+                                      "status":  "Available",
+                                      "selectable":  true
+                                  },
+                                  {
+                                      "id":  "qiskit_vqc_16",
+                                      "label":  "Qiskit VQC-16",
+                                      "family":  "Qiskit",
+                                      "engine":  "Qiskit",
+                                      "status":  "Trained and Evaluated — Experimental",
+                                      "selectable":  true
+                                  }
+                              ]
+               },
+    "patients":  {
+                     "patients":  [
+                                      "BraTS-GLI-00003-000",
+                                      "BraTS-GLI-00009-000",
+                                      "BraTS-GLI-00014-000",
+                                      "BraTS-GLI-00017-001"
+                                  ],
+                     "split":  "Validation",
+                     "no_tumor_example":  {
+                                              "kind":  "slice",
+                                              "patient_id":  "BraTS-GLI-00003-000",
+                                              "slice_index":  0
+                                          }
+                 },
+    "final_test_results_http":  200,
+    "comparison_http":  200,
+    "segmentation_metrics_http":  200
+}

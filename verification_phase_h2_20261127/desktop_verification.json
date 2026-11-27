@@ -1,0 +1,205 @@
+{
+  "browser": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "checks": {
+    "dashboard_start_and_no_tumor_example": {
+      "status": "VERIFIED",
+      "label": "No-Tumor Slice Example \u00b7 BraTS-GLI-00003-000, slice 1",
+      "patient": "BraTS-GLI-00003-000",
+      "slice_index_zero_based": 0
+    },
+    "original_and_enhanced_mri": {
+      "status": "VERIFIED",
+      "urls": [
+        "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=original&intensity=2&t=1795760150325",
+        "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=enhanced&intensity=2&t=1795760150325"
+      ],
+      "widths": [
+        400,
+        400
+      ],
+      "different": true
+    },
+    "patient_navigation": {
+      "status": "VERIFIED",
+      "options": [
+        "BraTS-GLI-00003-000",
+        "BraTS-GLI-00009-000",
+        "BraTS-GLI-00014-000",
+        "BraTS-GLI-00017-001"
+      ],
+      "selected_after_roundtrip": "BraTS-GLI-00003-000"
+    },
+    "saved_metrics_and_disclosure": {
+      "status": "VERIFIED",
+      "qiskit_metrics": {
+        "accuracy": 0.5763440860215053,
+        "precision": 0.43010752688172044,
+        "recall": 0.759493670886076,
+        "specificity": 0.4820846905537459,
+        "f1": 0.5491990846681922,
+        "roc_auc": 0.725539108563889,
+        "hybrid_dice": null,
+        "latency_ms": null
+      },
+      "displayed_qiskit_row": "Qiskit VQC-16\t57.63%\t43.01%\t75.95%\t48.21%\t54.92%\t72.55%",
+      "qiskit_status": "Qiskit VQC-16 \u00b7 Trained and Evaluated \u2014 Experimental",
+      "cohort": "3 patients \u00b7 465 slices",
+      "disclosure": "SCIENTIFIC DISCLOSURE\nFinal test cohort: 3 patients, 465 slices.\nClassical training samples: 2,015; quantum training samples: 200.\nTraining budgets were unequal.\nVQC-16 is an experimental Qiskit slice classifier.\nResults do not establish quantum advantage.\nThis is an experimental research prototype.\n\nExperimental quantum slice classifier. Evaluated on 465 slices from three held-out patients. Performance does not establish clinical reliability or quantum advantage."
+    },
+    "qiskit_live_predictions": {
+      "status": "VERIFIED",
+      "source": {
+        "kind": "live_inference",
+        "engine": "Qiskit",
+        "artifact": "Phase F.2 frozen Qiskit model and paired reducer"
+      },
+      "slices": 155,
+      "positive": 103,
+      "negative": 52,
+      "slice_zero_probability": 0.3148663298652556
+    },
+    "unet_and_ground_truth_rendering": {
+      "status": "VERIFIED",
+      "slice_index_zero_based": 11,
+      "segmentation_status": "SEGMENTATION AVAILABLE",
+      "ground_truth_image": {
+        "src": "http://127.0.0.1:8000/api/segment/BraTS-GLI-00003-000/qiskit_vqc_16/11/ground_truth_mask?t=1795760154187",
+        "width": 400,
+        "height": 400,
+        "complete": true
+      },
+      "prediction_status": "Empty predicted mask"
+    },
+    "slice_navigation": {
+      "status": "VERIFIED",
+      "from": 11,
+      "to": 12
+    },
+    "browser_javascript_errors": {
+      "status": "VERIFIED",
+      "errors": []
+    }
+  },
+  "screenshots": {
+    "dashboard": "screenshots/01_dashboard_desktop.png",
+    "original_enhanced_mri": "screenshots/02_original_enhanced_mri.png",
+    "qiskit_live_metrics": "screenshots/03_qiskit_live_metrics_desktop.png",
+    "unet_ground_truth": "screenshots/04_unet_and_ground_truth.png",
+    "live_prediction": "screenshots/05_live_slice_prediction.png",
+    "no_tumor_example": "screenshots/06_no_tumor_slice_example.png"
+  },
+  "api_responses": [
+    {
+      "url": "http://127.0.0.1:8000/api/patients",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/models",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/comparison",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/final-test-results",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/segmentation-metrics",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=original&intensity=2&t=1795760150325",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=enhanced&intensity=2&t=1795760150325",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=original&intensity=2&t=1795760150325",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=enhanced&intensity=2&t=1795760150325",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00009-000/t1c/0?view=original&intensity=2&t=1795760153728",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=original&intensity=2&t=1795760153793",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=enhanced&intensity=2&t=1795760153793",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/analyze/BraTS-GLI-00003-000/qiskit_vqc_16",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=original&intensity=2&t=1795760153920",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/0?view=enhanced&intensity=2&t=1795760153920",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/11?view=original&intensity=2&t=1795760154186",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/11?t=1795760154187",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/11?view=enhanced&intensity=2&t=1795760154186",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/segment/BraTS-GLI-00003-000/qiskit_vqc_16/11/overlay?t=1795760154187",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/segment/BraTS-GLI-00003-000/qiskit_vqc_16/11/prediction?t=1795760154187",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/segment/BraTS-GLI-00003-000/qiskit_vqc_16/11/ground_truth_mask?t=1795760154187",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/12?view=original&intensity=2&t=1795760154685",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/12?t=1795760154686",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/image/BraTS-GLI-00003-000/t1c/12?view=enhanced&intensity=2&t=1795760154685",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/segment/BraTS-GLI-00003-000/qiskit_vqc_16/12/overlay?t=1795760154686",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/segment/BraTS-GLI-00003-000/qiskit_vqc_16/12/prediction?t=1795760154686",
+      "status": 200
+    },
+    {
+      "url": "http://127.0.0.1:8000/api/segment/BraTS-GLI-00003-000/qiskit_vqc_16/12/ground_truth_mask?t=1795760154686",
+      "status": 200
+    }
+  ]
+}

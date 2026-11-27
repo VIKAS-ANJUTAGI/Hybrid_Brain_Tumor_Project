@@ -1,7 +1,7 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const state = { patients: [], patient: null, model: 'logistic_regression', result: null, index: 0, modality: 't1c', zoom: 1 };
-const labels = { logistic_regression: 'Logistic Regression', random_forest: 'Random Forest', vqc_2: 'VQC-2', vqc_4: 'VQC-4', vqc_8: 'VQC-8' };
+const labels = { logistic_regression: 'Logistic Regression', random_forest: 'Random Forest', vqc_2: 'VQC-2', vqc_4: 'VQC-4', vqc_8: 'VQC-8', qiskit_vqc_16: 'Qiskit VQC-16' };
 const metricKeys = [['Acc', 'accuracy'], ['Prec', 'precision'], ['Rec', 'recall'], ['F1', 'f1'], ['AUC', 'roc_auc']];
 
 async function api(path) {
@@ -15,8 +15,22 @@ function setStatus(message, kind = '') {
 }
 function fmt(value) { return value == null || !Number.isFinite(Number(value)) ? '—' : `${(Number(value) * 100).toFixed(1)}%`; }
 function modelConfig(key) {
+  if (key === 'qiskit_vqc_16') return '16 qubits · Qiskit variational quantum classifier';
   if (key.startsWith('vqc_')) return `${key.slice(4)} qubits · variational quantum classifier`;
   return 'Classical baseline';
+}
+async function loadModelRegistry() {
+  const data = await api('/api/models');
+  for (const model of data.models || []) {
+    const option = $('model').querySelector(`option[value="${model.id}"]`);
+    if (!option) continue;
+    option.disabled = !model.selectable;
+    if (model.id === 'qiskit_vqc_16') {
+      option.textContent = model.status === 'Pending'
+        ? `${model.label} · Pending`
+        : `${model.label} · ${model.status}`;
+    }
+  }
 }
 function refreshDisplay() {
   ['mri-image', 'enhanced-image'].forEach(id => {
@@ -90,7 +104,7 @@ function updateSegmentation() {
   $('seg-slice').textContent = `${state.index + 1} / ${state.result.slice_count}`;
   $('seg-detection').textContent = detection.prediction ? 'Positive detection' : 'Neighbor slice';
   $('seg-state').textContent = 'Predicted independently for selected slice';
-  $('seg-threshold').textContent = Number(state.result.threshold).toFixed(2);
+  $('seg-threshold').textContent = Number(state.result.segmentation_threshold ?? state.result.threshold).toFixed(2);
   $('mask-state').textContent = segment?.mask_nonempty ? 'Tumor pixels predicted' : 'Empty predicted mask';
   $('empty-mask-note').hidden = Boolean(segment?.mask_nonempty);
   const base = `/api/segment/${encodeURIComponent(state.patient)}/${state.model}/${state.index}/`;
@@ -108,7 +122,9 @@ async function analyze() {
     state.index = Math.min(state.index, state.result.slice_count - 1);
     $('slice').max = state.result.slice_count - 1; $('slice').value = state.index; $('slice').disabled = false;
     $('positive-count').textContent = state.result.positive_slices; $('negative-count').textContent = state.result.negative_slices;
-    $('selected-model').textContent = state.result.model_label; $('threshold-card').textContent = Number(state.result.threshold).toFixed(2);
+    $('selected-model').textContent = state.result.model_label;
+    $('prediction-source').textContent = `${state.result.prediction_source.engine} · live inference (${state.result.prediction_source.artifact})`;
+    $('threshold-card').textContent = Number(state.result.threshold).toFixed(2);
     $('modality-status').textContent = `4 modalities · ${state.result.slice_count} slices`;
     $('slice-count').textContent = `${state.index + 1} / ${state.result.slice_count}`;
     setStatus(`Analysis ready · ${state.result.slice_count} slices · validation split`); loadMri();
@@ -133,36 +149,54 @@ function renderComparison(data) {
 function pct(value) { return value == null || !Number.isFinite(Number(value)) ? 'N/A' : `${(Number(value) * 100).toFixed(2)}%`; }
 function renderFinalResults(data) {
   const models = data.models || {};
-  const order = ['logistic_regression', 'random_forest', 'vqc_2', 'vqc_4', 'vqc_8'];
-  const fields = ['accuracy', 'precision', 'recall', 'f1', 'roc_auc'];
-  const best = Object.fromEntries(fields.map(field => [field, Math.max(...order.map(key => Number(models[key]?.[field])).filter(Number.isFinite))]));
+  const order = ['logistic_regression', 'random_forest', 'vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
+  const fields = ['accuracy', 'precision', 'recall', 'specificity', 'f1', 'roc_auc'];
+  const comparable = order.filter(key => key !== 'qiskit_vqc_16');
+  const best = Object.fromEntries(fields.map(field => [
+    field,
+    Math.max(...comparable.map(key => models[key]?.[field])
+      .filter(value => value != null && Number.isFinite(Number(value)))
+      .map(Number))
+  ]));
   $('test-cohort').textContent = `${data.patients ?? 'N/A'} patients · ${data.slices ?? 'N/A'} slices`;
   $('final-comparison-body').innerHTML = order.map(key => {
     const model = models[key] || {};
-    return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${Number(model[field]) === best[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}</tr>`;
+    return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${key !== 'qiskit_vqc_16' && Number(model[field]) === best[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}</tr>`;
   }).join('');
-  const quantum = ['vqc_2', 'vqc_4', 'vqc_8'];
+  const quantum = ['vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
+  const comparableQuantum = quantum.filter(key => key !== 'qiskit_vqc_16');
   const qFields = [...fields, 'hybrid_dice'];
-  const qBest = Object.fromEntries(qFields.map(field => [field, Math.max(...quantum.map(key => Number(models[key]?.[field])).filter(Number.isFinite))]));
+  const qBest = Object.fromEntries(qFields.map(field => [
+    field,
+    Math.max(...comparableQuantum.map(key => models[key]?.[field])
+      .filter(value => value != null && Number.isFinite(Number(value)))
+      .map(Number))
+  ]));
   $('qubit-comparison-body').innerHTML = quantum.map(key => {
     const model = models[key] || {};
-    return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${Number(model[field]) === qBest[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}<td class="${Number(model.hybrid_dice) === qBest.hybrid_dice ? 'best-metric' : ''}">${pct(model.hybrid_dice)}</td><td>${model.latency_ms == null ? 'N/A' : `${Number(model.latency_ms).toFixed(2)} ms`}</td></tr>`;
-  }).join('') + '<tr class="pending-row"><td>VQC-16</td><td colspan="7">Pending — model not yet trained and evaluated.</td></tr>';
+    return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${key !== 'qiskit_vqc_16' && Number(model[field]) === qBest[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}<td class="${key !== 'qiskit_vqc_16' && Number(model.hybrid_dice) === qBest.hybrid_dice ? 'best-metric' : ''}">${pct(model.hybrid_dice)}</td><td>${model.latency_ms == null ? 'N/A' : `${Number(model.latency_ms).toFixed(2)} ms`}</td></tr>`;
+  }).join('');
 }
 async function init() {
   try {
     const data = await api('/api/patients'); state.patients = data.patients;
     if (data.no_tumor_example?.kind === 'patient') state.patients.push(data.no_tumor_example.patient_id);
     $('patient').innerHTML = state.patients.map(id => `<option value="${id}">${id}${data.no_tumor_example?.kind === 'patient' && id === data.no_tumor_example.patient_id ? ' · No Tumor' : ''}</option>`).join('');
-    if (data.no_tumor_example?.kind === 'slice') setStatus(`No tumor-free validation patient found; empty slice example: ${data.no_tumor_example.patient_id}, slice ${data.no_tumor_example.slice_index + 1}`);
-    $('patient').disabled = false; state.patient = state.patients[0]; $('patient').value = state.patient;
+    const example = data.no_tumor_example;
+    $('patient').disabled = false;
+    state.patient = example?.kind === 'slice' ? example.patient_id : state.patients[0];
+    state.index = example?.kind === 'slice' ? example.slice_index : 0;
+    $('patient').value = state.patient;
+    $('slice').value = state.index;
     $('modality-status').textContent = 'Validation patient ready'; $('analyze').disabled = false;
-    setStatus(`${state.patients.length} permitted validation patients available`); loadMri();
+    setStatus(example?.kind === 'slice' ? `No-Tumor Slice Example · ${state.patient}, slice ${state.index + 1}` : `${state.patients.length} permitted validation patients available`); loadMri();
   } catch (error) { $('patient').innerHTML = '<option>Validation cohort unavailable</option>'; setStatus(error.message, 'error'); }
+  try { await loadModelRegistry(); }
+  catch (error) { setStatus(`Model availability could not be loaded: ${error.message}`, 'error'); }
   try { renderComparison(await api('/api/comparison')); }
   catch (error) { $('comparison-body').innerHTML = `<tr><td colspan="7">${error.message}</td></tr>`; }
   try { renderFinalResults(await api('/api/final-test-results')); }
-  catch (error) { $('final-comparison-body').innerHTML = `<tr><td colspan="6">Final test results unavailable: ${error.message}</td></tr>`; $('qubit-comparison-body').innerHTML = `<tr><td colspan="8">Final test results unavailable: ${error.message}</td></tr>`; }
+  catch (error) { $('final-comparison-body').innerHTML = `<tr><td colspan="7">Final test results unavailable: ${error.message}</td></tr>`; $('qubit-comparison-body').innerHTML = `<tr><td colspan="9">Final test results unavailable: ${error.message}</td></tr>`; }
   try {
     const data = await api('/api/segmentation-metrics'); $('metric-slices').textContent = data.slices ?? '—';
     $('dice').textContent = fmt(data.metrics.dice); $('tumor-dice').textContent = fmt(data.metrics.tumor_positive_slice_dice);
@@ -173,7 +207,7 @@ async function init() {
 
 $('patient').addEventListener('change', () => {
   state.patient = $('patient').value; state.result = null; state.index = 0; $('slice').disabled = true; $('slice').max = 0; $('slice').value = 0;
-  ['positive-count', 'negative-count', 'probability', 'selected-model', 'threshold-card'].forEach(id => $(id).textContent = '—');
+  ['positive-count', 'negative-count', 'probability', 'selected-model', 'prediction-source', 'threshold-card'].forEach(id => $(id).textContent = '—');
   $('prediction-label').textContent = 'Select a patient and run analysis';
   $('prediction-status').className = 'state-pill muted'; $('prediction-status').textContent = 'Awaiting analysis';
   $('seg-status').className = 'state-pill muted'; $('seg-status').textContent = 'Awaiting analysis';

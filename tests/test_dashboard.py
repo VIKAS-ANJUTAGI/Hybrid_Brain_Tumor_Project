@@ -47,14 +47,34 @@ class DashboardTests(unittest.TestCase):
         self.assertAlmostEqual(data["models"]["logistic_regression"]["accuracy"], 0.7247, places=4)
         self.assertAlmostEqual(data["models"]["vqc_4"]["hybrid_dice"], 0.5857, places=4)
         self.assertIsNone(data["models"]["vqc_8"]["latency_ms"])
-        self.assertEqual(data["pending_models"], ["vqc_16"])
+        qiskit = data["models"][DetectionModel.QISKIT_VQC_16]
+        self.assertAlmostEqual(qiskit["accuracy"], 0.576344, places=6)
+        self.assertAlmostEqual(qiskit["precision"], 0.430108, places=6)
+        self.assertAlmostEqual(qiskit["recall"], 0.759494, places=6)
+        self.assertAlmostEqual(qiskit["specificity"], 0.482085, places=6)
+        self.assertAlmostEqual(qiskit["f1"], 0.549199, places=6)
+        self.assertAlmostEqual(qiskit["roc_auc"], 0.725539, places=6)
 
     def test_final_results_panel_and_metric_guide_are_in_dashboard(self):
         html = (Path(app.ROOT) / "dashboard/static/index.html").read_text(encoding="utf-8-sig")
         script = (Path(app.ROOT) / "dashboard/static/dashboard.js").read_text(encoding="utf-8")
-        for label in ("Classical vs Quantum Model Performance", "Quantum Qubit Performance Comparison", "Metric Guide", "Per-patient Accuracy", "Segmentation Dice"):
+        for label in (
+            "Classical vs Quantum Model Performance",
+            "Quantum Qubit Performance Comparison",
+            "Metric Guide",
+            "Per-patient Accuracy",
+            "Segmentation Dice",
+            "Classical detection",
+            "PennyLane quantum models",
+            "Qiskit quantum models",
+            "Qiskit VQC-16 · Trained and Evaluated — Experimental",
+            "Experimental quantum slice classifier. Evaluated on 465 slices from three held-out patients. Performance does not establish clinical reliability or quantum advantage.",
+            "Original MRI",
+            "Enhanced MRI",
+        ):
             self.assertIn(label, html)
-        self.assertIn("Pending — model not yet trained and evaluated.", script)
+        self.assertIn("qiskit_vqc_16", script)
+        self.assertNotIn("test_predictions.csv", script)
         self.assertIn("'N/A'", script)
 
     def test_patient_allowlist_uses_only_validation_csv_checkpoint_intersection(self):
@@ -69,6 +89,8 @@ class DashboardTests(unittest.TestCase):
     def test_model_selection_and_patient_loading(self):
         response = self.service.analyze(self.patient_id, DetectionModel.LOGISTIC_REGRESSION)
         self.assertEqual(response["model_label"], "Logistic Regression")
+        self.assertEqual(response["selected_detector"], DetectionModel.LOGISTIC_REGRESSION)
+        self.assertEqual(response["prediction_source"]["kind"], "live_inference")
         self.assertEqual(response["split"], "Validation")
         self.assertEqual((response["positive_slices"], response["negative_slices"]), (1, 2))
         self.pipeline.run_patient.assert_called_once()
@@ -76,9 +98,26 @@ class DashboardTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "supported detection model"):
             self.service.analyze(self.patient_id, "vqc_16")
 
+    def test_qiskit_model_registry_and_live_prediction_metadata(self):
+        response = self.service.analyze(self.patient_id, DetectionModel.QISKIT_VQC_16)
+        self.assertEqual(response["model_label"], "Qiskit VQC-16")
+        self.assertEqual(response["selected_detector"], DetectionModel.QISKIT_VQC_16)
+        self.assertEqual(response["prediction_source"]["engine"], "Qiskit")
+        self.assertEqual(response["prediction_source"]["kind"], "live_inference")
+        registry = app.model_registry()
+        qiskit = next(
+            item for item in registry["models"]
+            if item["id"] == DetectionModel.QISKIT_VQC_16
+        )
+        self.assertEqual(qiskit["family"], "Qiskit")
+        self.assertEqual(qiskit["status"], app.QISKIT_VQC16_STATUS)
+        self.assertTrue(qiskit["selectable"])
+
     def test_slice_navigation_visualizes_modality_and_rejects_invalid_index(self):
         png = self.service.image(self.patient_id, "t2f", 2)
         self.assertTrue(png.startswith(b"\x89PNG"))
+        enhanced = self.service.image(self.patient_id, "t2f", 2, enhanced=True)
+        self.assertTrue(enhanced.startswith(b"\x89PNG"))
         with self.assertRaisesRegex(ValueError, "outside"):
             self.service.image(self.patient_id, "t1c", 3)
         with self.assertRaisesRegex(ValueError, "Unknown MRI modality"):
@@ -124,6 +163,33 @@ class DashboardTests(unittest.TestCase):
                 server.server_close()
                 thread.join()
 
+    def test_missing_qiskit_model_artifact_returns_service_unavailable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            pipeline = app.HybridInferencePipeline(
+                qiskit_vqc16_model_path=Path(temporary) / "missing-qiskit-model.joblib"
+            )
+            service = app.DashboardService(pipeline, self.loader)
+            service.allowed_patients = [self.patient_id]
+            with patch.object(app, "service", service):
+                server = app.create_server(port=0)
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    url = (
+                        f"http://127.0.0.1:{server.server_address[1]}/api/analyze/"
+                        f"{self.patient_id}/qiskit_vqc_16"
+                    )
+                    with self.assertRaises(HTTPError) as caught:
+                        urlopen(url)
+                    body = caught.exception.read().decode()
+                    self.assertEqual(caught.exception.code, 503)
+                    self.assertIn("artifact is unavailable", body)
+                    self.assertNotIn(temporary, body)
+                finally:
+                    server.shutdown()
+                    server.server_close()
+                    thread.join()
+
     def test_dashboard_startup_and_static_entry_point(self):
         with patch.object(app, "service", self.service):
             server = app.create_server(port=0)
@@ -134,9 +200,23 @@ class DashboardTests(unittest.TestCase):
                     page = response.read().decode()
                     self.assertEqual(response.status, 200)
                     self.assertIn("Patient review", page)
-                    self.assertIn("VQC-16 · unavailable", page)
+                    self.assertIn("Qiskit VQC-16 · Trained and Evaluated — Experimental", page)
                 with urlopen(f"http://127.0.0.1:{server.server_address[1]}/api/patients") as response:
                     self.assertIn("validation-patient", response.read().decode())
+                with urlopen(f"http://127.0.0.1:{server.server_address[1]}/api/image/{self.patient_id}/t1c/0?view=original") as response:
+                    self.assertTrue(response.read().startswith(b"\x89PNG"))
+                with urlopen(f"http://127.0.0.1:{server.server_address[1]}/api/image/{self.patient_id}/t1c/0?view=enhanced") as response:
+                    self.assertTrue(response.read().startswith(b"\x89PNG"))
+                with urlopen(f"http://127.0.0.1:{server.server_address[1]}/api/health") as response:
+                    health = response.read().decode()
+                    self.assertEqual(response.status, 200)
+                    self.assertIn('"status": "ok"', health)
+                with urlopen(f"http://127.0.0.1:{server.server_address[1]}/api/models") as response:
+                    models = response.read().decode()
+                    self.assertEqual(response.status, 200)
+                    self.assertIn("qiskit_vqc_16", models)
+                    self.assertIn('"selectable": true', models)
+                    self.assertIn("Trained and Evaluated", models)
             finally:
                 server.shutdown()
                 server.server_close()

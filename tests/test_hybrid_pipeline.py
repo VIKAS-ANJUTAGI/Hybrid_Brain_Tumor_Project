@@ -98,6 +98,43 @@ class HybridPipelineTests(unittest.TestCase):
         self.assertEqual(result.predicted_class, 1)
         self.assertAlmostEqual(result.probability, 0.75)
 
+    def test_qiskit_vqc16_uses_paired_reducer_and_positive_class_order(self):
+        classifier = Mock()
+        classifier.classes_ = np.array([1, 0])
+        classifier.predict_proba.return_value = np.array([[0.5, 0.5]])
+        reducer = Mock()
+        reducer.transform.return_value = np.full((1, 16), 0.25)
+        self.pipeline._load_detector = Mock(return_value=((classifier, reducer), "frozen-digest"))
+
+        result = self.pipeline.detect_slice(
+            "validation-patient",
+            DetectionModel.QISKIT_VQC_16,
+            7,
+            np.arange(16, dtype=np.float64),
+        )
+
+        reducer.transform.assert_called_once()
+        classifier.predict_proba.assert_called_once_with(reducer.transform.return_value)
+        self.assertEqual(result.model_name, DetectionModel.QISKIT_VQC_16)
+        self.assertEqual(result.probability, 0.5)
+        self.assertEqual(result.predicted_class, 1)
+
+    def test_qiskit_vqc16_rejects_invalid_probability_output(self):
+        classifier = Mock()
+        classifier.classes_ = np.array([0, 1])
+        classifier.predict_proba.return_value = np.array([[0.2, 1.1]])
+        reducer = Mock()
+        reducer.transform.return_value = np.zeros((1, 16))
+        self.pipeline._load_detector = Mock(return_value=((classifier, reducer), "frozen-digest"))
+
+        with self.assertRaisesRegex(ValueError, "outside \\[0, 1\\]"):
+            self.pipeline.detect_slice(
+                "validation-patient",
+                DetectionModel.QISKIT_VQC_16,
+                7,
+                np.arange(16, dtype=np.float64),
+            )
+
     def test_classical_artifact_pipeline_applies_its_fitted_scaler(self):
         rng = np.random.RandomState(12)
         x = rng.normal(size=(30, 16))
@@ -123,14 +160,51 @@ class HybridPipelineTests(unittest.TestCase):
         self.pipeline.detect_slice("patient-a", DetectionModel.RANDOM_FOREST, 3, features)
         self.assertEqual(classifier.predict_proba.call_count, 1)
 
+    def test_existing_saved_classical_and_pennylane_detectors_predict(self):
+        pipeline = HybridInferencePipeline()
+        features = np.linspace(-1.0, 1.0, 16, dtype=np.float64)
+        for model_name in (
+            DetectionModel.LOGISTIC_REGRESSION,
+            DetectionModel.RANDOM_FOREST,
+            DetectionModel.VQC_2,
+            DetectionModel.VQC_4,
+            DetectionModel.VQC_8,
+        ):
+            with self.subTest(model=model_name):
+                result = pipeline.detect_slice("validation-patient", model_name, 0, features)
+                self.assertGreaterEqual(result.probability, 0.0)
+                self.assertLessEqual(result.probability, 1.0)
+                self.assertEqual(
+                    result.predicted_class,
+                    int(result.probability >= 0.5),
+                )
+
     def test_missing_artifact_error_names_expected_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             pipeline = HybridInferencePipeline(classical_artifact_dir=temporary)
             with self.assertRaisesRegex(ModelArtifactError, "logistic_regression.joblib"):
                 pipeline._load_detector(DetectionModel.LOGISTIC_REGRESSION)
 
-    def test_supported_model_set_excludes_postponed_vqc16(self):
-        self.assertEqual(DetectionModel.SUPPORTED, ("logistic_regression", "random_forest", "vqc_2", "vqc_4", "vqc_8"))
+    def test_missing_qiskit_artifact_error_names_model_kind(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            pipeline = HybridInferencePipeline(
+                qiskit_vqc16_model_path=Path(temporary) / "missing-qiskit-model.joblib"
+            )
+            with self.assertRaisesRegex(ModelArtifactError, "Qiskit VQC-16 model"):
+                pipeline._load_detector(DetectionModel.QISKIT_VQC_16)
+
+    def test_supported_model_set_includes_qiskit_vqc16(self):
+        self.assertEqual(
+            DetectionModel.SUPPORTED,
+            (
+                "logistic_regression",
+                "random_forest",
+                "vqc_2",
+                "vqc_4",
+                "vqc_8",
+                "qiskit_vqc_16",
+            ),
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,1458 @@
+﻿{
+    "patient_id":  "BraTS-GLI-00003-000",
+    "model":  "vqc_4",
+    "model_label":  "VQC-4",
+    "selected_detector":  "vqc_4",
+    "prediction_source":  {
+                              "kind":  "live_inference",
+                              "engine":  "PennyLane",
+                              "artifact":  "saved detector artifact"
+                          },
+    "classification_scope":  "slice-level tumor-mask presence",
+    "split":  "Validation",
+    "slice_count":  155,
+    "detections":  [
+                       {
+                           "slice_index":  0,
+                           "probability":  0.3749144604496689,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  1,
+                           "probability":  0.346010829951498,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  2,
+                           "probability":  0.30809778599616194,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  3,
+                           "probability":  0.2964968186167223,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  4,
+                           "probability":  0.28557517450749614,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  5,
+                           "probability":  0.2713713701721568,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  6,
+                           "probability":  0.2620582008103982,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  7,
+                           "probability":  0.25233230628292636,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  8,
+                           "probability":  0.24509030436740228,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  9,
+                           "probability":  0.23745919271355084,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  10,
+                           "probability":  0.22549358723792293,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  11,
+                           "probability":  0.21007853090457435,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  12,
+                           "probability":  0.18762192173071376,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  13,
+                           "probability":  0.16449521646871323,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  14,
+                           "probability":  0.15190307699051314,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  15,
+                           "probability":  0.14365499165426737,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  16,
+                           "probability":  0.13651220612542095,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  17,
+                           "probability":  0.13102993864112816,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  18,
+                           "probability":  0.12713298916303467,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  19,
+                           "probability":  0.12427453079324517,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  20,
+                           "probability":  0.12239922052669155,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  21,
+                           "probability":  0.12100377359654964,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  22,
+                           "probability":  0.11978535631979735,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  23,
+                           "probability":  0.11880989536968735,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  24,
+                           "probability":  0.11833880986659157,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  25,
+                           "probability":  0.11831602648700576,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  26,
+                           "probability":  0.11871179945130793,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  27,
+                           "probability":  0.1195966343246924,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  28,
+                           "probability":  0.12132255628408074,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  29,
+                           "probability":  0.12364251340805646,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  30,
+                           "probability":  0.12680758618904886,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  31,
+                           "probability":  0.13161204561953038,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  32,
+                           "probability":  0.13856396404519503,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  33,
+                           "probability":  0.15186420746796536,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  34,
+                           "probability":  0.17379945264350344,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  35,
+                           "probability":  0.20459227592742166,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  36,
+                           "probability":  0.23996927081178784,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  37,
+                           "probability":  0.2776693504161752,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  38,
+                           "probability":  0.3129394442272011,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  39,
+                           "probability":  0.34642852177279343,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  40,
+                           "probability":  0.385574796569221,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  41,
+                           "probability":  0.4389315241600246,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  42,
+                           "probability":  0.4947821900961454,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  43,
+                           "probability":  0.5497797480586214,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  44,
+                           "probability":  0.6000827305547827,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  45,
+                           "probability":  0.6096667443761654,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  46,
+                           "probability":  0.6226351914498254,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  47,
+                           "probability":  0.6410992601360983,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  48,
+                           "probability":  0.8287988582316129,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  49,
+                           "probability":  0.8829116595457344,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  50,
+                           "probability":  0.8912660174744652,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  51,
+                           "probability":  0.8933854433139284,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  52,
+                           "probability":  0.8928940334005532,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  53,
+                           "probability":  0.8903018016432364,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  54,
+                           "probability":  0.8863342480052364,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  55,
+                           "probability":  0.8822865859955191,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  56,
+                           "probability":  0.8772945409741454,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  57,
+                           "probability":  0.87165341384931,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  58,
+                           "probability":  0.8660708125351352,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  59,
+                           "probability":  0.8595735324850905,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  60,
+                           "probability":  0.8571155239355815,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  61,
+                           "probability":  0.8524908991208211,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  62,
+                           "probability":  0.839911261833297,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  63,
+                           "probability":  0.8264693470453855,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  64,
+                           "probability":  0.8135118328907105,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  65,
+                           "probability":  0.7999639130225346,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  66,
+                           "probability":  0.7886505928469046,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  67,
+                           "probability":  0.7797881717032427,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  68,
+                           "probability":  0.7734248500775014,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  69,
+                           "probability":  0.763803993594809,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  70,
+                           "probability":  0.7458347263454089,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  71,
+                           "probability":  0.7272704201752669,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  72,
+                           "probability":  0.7098560128979112,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  73,
+                           "probability":  0.6950947736674988,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  74,
+                           "probability":  0.6861638892111845,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  75,
+                           "probability":  0.6775126865273076,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  76,
+                           "probability":  0.6650050534692596,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  77,
+                           "probability":  0.6549414982608037,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  78,
+                           "probability":  0.6437130151044902,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  79,
+                           "probability":  0.6189788471736825,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  80,
+                           "probability":  0.5971486339838096,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  81,
+                           "probability":  0.5841312945337854,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  82,
+                           "probability":  0.570507357819296,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  83,
+                           "probability":  0.5624122350832194,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  84,
+                           "probability":  0.5570730879099967,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  85,
+                           "probability":  0.5590718157973954,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  86,
+                           "probability":  0.5625618534474385,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  87,
+                           "probability":  0.5661919546732138,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  88,
+                           "probability":  0.5731335085283439,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  89,
+                           "probability":  0.5791877506152778,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  90,
+                           "probability":  0.5846276551577059,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  91,
+                           "probability":  0.584985114573195,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  92,
+                           "probability":  0.5785873990873807,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  93,
+                           "probability":  0.580062935759249,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  94,
+                           "probability":  0.5906541113500506,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  95,
+                           "probability":  0.6055850249494735,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  96,
+                           "probability":  0.6245976022885459,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  97,
+                           "probability":  0.6409526851987468,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  98,
+                           "probability":  0.6583799908006903,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  99,
+                           "probability":  0.6729128286365923,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  100,
+                           "probability":  0.6813955864262506,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  101,
+                           "probability":  0.6904817542515062,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  102,
+                           "probability":  0.7016496369858951,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  103,
+                           "probability":  0.716528644803825,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  104,
+                           "probability":  0.7335886790466348,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  105,
+                           "probability":  0.7565425255043965,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  106,
+                           "probability":  0.7796201171904171,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  107,
+                           "probability":  0.8023971188025388,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  108,
+                           "probability":  0.8292785470620372,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  109,
+                           "probability":  0.863194353455849,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  110,
+                           "probability":  0.8836769712660439,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  111,
+                           "probability":  0.8936803768927076,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  112,
+                           "probability":  0.8198954632976837,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  113,
+                           "probability":  0.8043797556353619,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  114,
+                           "probability":  0.7869579422762903,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  115,
+                           "probability":  0.7645530080237046,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  116,
+                           "probability":  0.7405234039651247,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  117,
+                           "probability":  0.7168969095694063,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  118,
+                           "probability":  0.691745735742285,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  119,
+                           "probability":  0.6618602336788291,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  120,
+                           "probability":  0.626799962561681,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  121,
+                           "probability":  0.5796348295743096,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  122,
+                           "probability":  0.5315644313167338,
+                           "prediction":  1
+                       },
+                       {
+                           "slice_index":  123,
+                           "probability":  0.48028629489335256,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  124,
+                           "probability":  0.4283386579259242,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  125,
+                           "probability":  0.3817335158800242,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  126,
+                           "probability":  0.34066494030344807,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  127,
+                           "probability":  0.30493709290207327,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  128,
+                           "probability":  0.2713471190353142,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  129,
+                           "probability":  0.23190995603954317,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  130,
+                           "probability":  0.1947314905718356,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  131,
+                           "probability":  0.16814327182912384,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  132,
+                           "probability":  0.14717369276080317,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  133,
+                           "probability":  0.12925876630455446,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  134,
+                           "probability":  0.11937660522553734,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  135,
+                           "probability":  0.12045899045428834,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  136,
+                           "probability":  0.13754280087172135,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  137,
+                           "probability":  0.17632152830089645,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  138,
+                           "probability":  0.23761125613151138,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  139,
+                           "probability":  0.33608192410126986,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  140,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  141,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  142,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  143,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  144,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  145,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  146,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  147,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  148,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  149,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  150,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  151,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  152,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  153,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       },
+                       {
+                           "slice_index":  154,
+                           "probability":  0.4094196521600171,
+                           "prediction":  0
+                       }
+                   ],
+    "positive_slices":  80,
+    "negative_slices":  75,
+    "segmentation_status":  "completed",
+    "selected_neighbor_slices":  [
+                                     42,
+                                     43,
+                                     44,
+                                     45,
+                                     46,
+                                     47,
+                                     48,
+                                     49,
+                                     50,
+                                     51,
+                                     52,
+                                     53,
+                                     54,
+                                     55,
+                                     56,
+                                     57,
+                                     58,
+                                     59,
+                                     60,
+                                     61,
+                                     62,
+                                     63,
+                                     64,
+                                     65,
+                                     66,
+                                     67,
+                                     68,
+                                     69,
+                                     70,
+                                     71,
+                                     72,
+                                     73,
+                                     74,
+                                     75,
+                                     76,
+                                     77,
+                                     78,
+                                     79,
+                                     80,
+                                     81,
+                                     82,
+                                     83,
+                                     84,
+                                     85,
+                                     86,
+                                     87,
+                                     88,
+                                     89,
+                                     90,
+                                     91,
+                                     92,
+                                     93,
+                                     94,
+                                     95,
+                                     96,
+                                     97,
+                                     98,
+                                     99,
+                                     100,
+                                     101,
+                                     102,
+                                     103,
+                                     104,
+                                     105,
+                                     106,
+                                     107,
+                                     108,
+                                     109,
+                                     110,
+                                     111,
+                                     112,
+                                     113,
+                                     114,
+                                     115,
+                                     116,
+                                     117,
+                                     118,
+                                     119,
+                                     120,
+                                     121,
+                                     122,
+                                     123
+                                 ],
+    "segmented_slices":  [
+                             {
+                                 "slice_index":  42,
+                                 "max_probability":  0.0007369434460997581,
+                                 "mask_nonempty":  false,
+                                 "selected_as_neighbor":  true
+                             },
+                             {
+                                 "slice_index":  43,
+                                 "max_probability":  0.6618847250938416,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  44,
+                                 "max_probability":  0.9809762835502625,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  45,
+                                 "max_probability":  0.9909877181053162,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  46,
+                                 "max_probability":  0.9764115214347839,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  47,
+                                 "max_probability":  0.9869253635406494,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  48,
+                                 "max_probability":  0.9961298704147339,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  49,
+                                 "max_probability":  0.9972336888313293,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  50,
+                                 "max_probability":  0.9982422590255737,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  51,
+                                 "max_probability":  0.9967949986457825,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  52,
+                                 "max_probability":  0.9920509457588196,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  53,
+                                 "max_probability":  0.9915429353713989,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  54,
+                                 "max_probability":  0.9905497431755066,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  55,
+                                 "max_probability":  0.9992824196815491,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  56,
+                                 "max_probability":  0.9999459981918335,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  57,
+                                 "max_probability":  0.999958872795105,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  58,
+                                 "max_probability":  0.9999641180038452,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  59,
+                                 "max_probability":  0.9999523162841797,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  60,
+                                 "max_probability":  0.9997844099998474,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  61,
+                                 "max_probability":  0.9984960556030273,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  62,
+                                 "max_probability":  0.9963722229003906,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  63,
+                                 "max_probability":  0.9984747767448425,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  64,
+                                 "max_probability":  0.9994041919708252,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  65,
+                                 "max_probability":  0.9998279809951782,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  66,
+                                 "max_probability":  0.9998992681503296,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  67,
+                                 "max_probability":  0.9999047517776489,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  68,
+                                 "max_probability":  0.9999250173568726,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  69,
+                                 "max_probability":  0.9999507665634155,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  70,
+                                 "max_probability":  0.9999420642852783,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  71,
+                                 "max_probability":  0.9999381303787231,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  72,
+                                 "max_probability":  0.9999604225158691,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  73,
+                                 "max_probability":  0.9999532699584961,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  74,
+                                 "max_probability":  0.9999732971191406,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  75,
+                                 "max_probability":  0.9999171495437622,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  76,
+                                 "max_probability":  0.999923586845398,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  77,
+                                 "max_probability":  0.9999220371246338,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  78,
+                                 "max_probability":  0.999909520149231,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  79,
+                                 "max_probability":  0.9997513890266418,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  80,
+                                 "max_probability":  0.9999606609344482,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  81,
+                                 "max_probability":  0.9998750686645508,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  82,
+                                 "max_probability":  0.9999011754989624,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  83,
+                                 "max_probability":  0.9999933242797852,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  84,
+                                 "max_probability":  0.9999979734420776,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  85,
+                                 "max_probability":  0.999997615814209,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  86,
+                                 "max_probability":  0.9999988079071045,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  87,
+                                 "max_probability":  0.999998927116394,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  88,
+                                 "max_probability":  0.9999986886978149,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  89,
+                                 "max_probability":  0.9999986886978149,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  90,
+                                 "max_probability":  0.9999979734420776,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  91,
+                                 "max_probability":  0.9999957084655762,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  92,
+                                 "max_probability":  0.9999923706054688,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  93,
+                                 "max_probability":  0.999994158744812,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  94,
+                                 "max_probability":  0.9999938011169434,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  95,
+                                 "max_probability":  0.9999914169311523,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  96,
+                                 "max_probability":  0.9999854564666748,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  97,
+                                 "max_probability":  0.9999817609786987,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  98,
+                                 "max_probability":  0.9999765157699585,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  99,
+                                 "max_probability":  0.9999659061431885,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  100,
+                                 "max_probability":  0.9999517202377319,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  101,
+                                 "max_probability":  0.999974250793457,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  102,
+                                 "max_probability":  0.999971866607666,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  103,
+                                 "max_probability":  0.9999628067016602,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  104,
+                                 "max_probability":  0.9999569654464722,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  105,
+                                 "max_probability":  0.9999425411224365,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  106,
+                                 "max_probability":  0.9999098777770996,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  107,
+                                 "max_probability":  0.9998551607131958,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  108,
+                                 "max_probability":  0.9998307228088379,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  109,
+                                 "max_probability":  0.9997909665107727,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  110,
+                                 "max_probability":  0.9997661709785461,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  111,
+                                 "max_probability":  0.9998082518577576,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  112,
+                                 "max_probability":  0.9998058676719666,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  113,
+                                 "max_probability":  0.9997918009757996,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  114,
+                                 "max_probability":  0.9997988343238831,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  115,
+                                 "max_probability":  0.9998025298118591,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  116,
+                                 "max_probability":  0.9998026490211487,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  117,
+                                 "max_probability":  0.9997779726982117,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  118,
+                                 "max_probability":  0.9996780157089233,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  119,
+                                 "max_probability":  0.9996166229248047,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  120,
+                                 "max_probability":  0.9995113611221313,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  121,
+                                 "max_probability":  0.9994639754295349,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  122,
+                                 "max_probability":  0.9994183778762817,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  false
+                             },
+                             {
+                                 "slice_index":  123,
+                                 "max_probability":  0.9993273019790649,
+                                 "mask_nonempty":  true,
+                                 "selected_as_neighbor":  true
+                             }
+                         ],
+    "segmented_slice_indices":  [
+                                    42,
+                                    43,
+                                    44,
+                                    45,
+                                    46,
+                                    47,
+                                    48,
+                                    49,
+                                    50,
+                                    51,
+                                    52,
+                                    53,
+                                    54,
+                                    55,
+                                    56,
+                                    57,
+                                    58,
+                                    59,
+                                    60,
+                                    61,
+                                    62,
+                                    63,
+                                    64,
+                                    65,
+                                    66,
+                                    67,
+                                    68,
+                                    69,
+                                    70,
+                                    71,
+                                    72,
+                                    73,
+                                    74,
+                                    75,
+                                    76,
+                                    77,
+                                    78,
+                                    79,
+                                    80,
+                                    81,
+                                    82,
+                                    83,
+                                    84,
+                                    85,
+                                    86,
+                                    87,
+                                    88,
+                                    89,
+                                    90,
+                                    91,
+                                    92,
+                                    93,
+                                    94,
+                                    95,
+                                    96,
+                                    97,
+                                    98,
+                                    99,
+                                    100,
+                                    101,
+                                    102,
+                                    103,
+                                    104,
+                                    105,
+                                    106,
+                                    107,
+                                    108,
+                                    109,
+                                    110,
+                                    111,
+                                    112,
+                                    113,
+                                    114,
+                                    115,
+                                    116,
+                                    117,
+                                    118,
+                                    119,
+                                    120,
+                                    121,
+                                    122,
+                                    123
+                                ],
+    "threshold":  0.5,
+    "segmentation_threshold":  0.5
+}

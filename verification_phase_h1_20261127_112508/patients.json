@@ -1,0 +1,14 @@
+﻿{
+    "patients":  [
+                     "BraTS-GLI-00003-000",
+                     "BraTS-GLI-00009-000",
+                     "BraTS-GLI-00014-000",
+                     "BraTS-GLI-00017-001"
+                 ],
+    "split":  "Validation",
+    "no_tumor_example":  {
+                             "kind":  "slice",
+                             "patient_id":  "BraTS-GLI-00003-000",
+                             "slice_index":  0
+                         }
+}

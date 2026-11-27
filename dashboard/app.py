@@ -20,6 +20,7 @@ if str(ROOT) not in sys.path:
 from backend.data_loading import load_patient
 from config import settings
 from models.integration import DetectionModel, HybridInferencePipeline
+from models.integration.hybrid_pipeline import DETECTION_THRESHOLD, QISKIT_VQC16_MODEL_PATH, QISKIT_VQC16_REDUCER_PATH
 from models.segmentation.training import load_checkpoint
 
 RESULTS = ROOT / "results"
@@ -32,13 +33,29 @@ QUANTUM_REPORTS = (
 SEGMENTATION_REPORT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/segmentation_metrics.json"
 FINAL_RESULTS_DIR = RESULTS / "final_test_evaluation_20261120T190221Z"
 UNET_CHECKPOINT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/best_checkpoint.pt"
+QISKIT_TEST_METRICS = (
+    RESULTS
+    / "phase_f_qiskit_vqc16"
+    / "phase_f2_final_test_evaluation"
+    / "test_metrics.json"
+)
 MODEL_LABELS = {
     DetectionModel.LOGISTIC_REGRESSION: "Logistic Regression",
     DetectionModel.RANDOM_FOREST: "Random Forest",
     DetectionModel.VQC_2: "VQC-2",
     DetectionModel.VQC_4: "VQC-4",
     DetectionModel.VQC_8: "VQC-8",
+    DetectionModel.QISKIT_VQC_16: "Qiskit VQC-16",
 }
+MODEL_FAMILIES = {
+    DetectionModel.LOGISTIC_REGRESSION: ("Classical", "scikit-learn"),
+    DetectionModel.RANDOM_FOREST: ("Classical", "scikit-learn"),
+    DetectionModel.VQC_2: ("PennyLane", "PennyLane"),
+    DetectionModel.VQC_4: ("PennyLane", "PennyLane"),
+    DetectionModel.VQC_8: ("PennyLane", "PennyLane"),
+    DetectionModel.QISKIT_VQC_16: ("Qiskit", "Qiskit"),
+}
+QISKIT_VQC16_STATUS = "Trained and Evaluated — Experimental"
 MODALITIES = {"t1c": "T1C", "t1n": "T1N", "t2w": "T2W", "t2f": "T2F"}
 
 
@@ -95,8 +112,15 @@ def comparison_results() -> dict:
 
 def _standard_metrics(values: dict | None) -> dict:
     if not values:
-        return {key: None for key in ("accuracy", "precision", "recall", "f1", "roc_auc")}
-    return {"accuracy": values.get("accuracy"), "precision": values.get("precision"), "recall": values.get("recall"), "f1": values.get("f1_score"), "roc_auc": values.get("roc_auc")}
+        return {key: None for key in ("accuracy", "precision", "recall", "specificity", "f1", "roc_auc")}
+    return {
+        "accuracy": values.get("accuracy"),
+        "precision": values.get("precision"),
+        "recall": values.get("recall"),
+        "specificity": values.get("specificity"),
+        "f1": values.get("f1_score"),
+        "roc_auc": values.get("roc_auc"),
+    }
 
 
 def final_test_results() -> dict:
@@ -111,20 +135,82 @@ def final_test_results() -> dict:
                     "accuracy": float(row["detection_accuracy"]),
                     "precision": float(row["detection_precision"]),
                     "recall": float(row["detection_recall"]),
+                    "specificity": (
+                        float(row["detection_specificity"])
+                        if row.get("detection_specificity")
+                        else None
+                    ),
                     "f1": float(row["detection_f1"]),
                     "roc_auc": float(row["detection_roc_auc"]),
                     "hybrid_dice": float(row["hybrid_global_dice"]),
                     "latency_ms": None,
                 }
     manifest = _json_file(FINAL_RESULTS_DIR / "experiment_manifest.json")
+    qiskit_metrics = _json_file(QISKIT_TEST_METRICS).get("aggregate", {})
+    if qiskit_metrics:
+        rows[DetectionModel.QISKIT_VQC_16] = {
+            "accuracy": qiskit_metrics.get("accuracy"),
+            "precision": qiskit_metrics.get("precision"),
+            "recall": qiskit_metrics.get("recall"),
+            "specificity": qiskit_metrics.get("specificity"),
+            "f1": qiskit_metrics.get("f1_score"),
+            "roc_auc": qiskit_metrics.get("roc_auc"),
+            "hybrid_dice": None,
+            "latency_ms": None,
+        }
     return {
         "scope": "final_test",
-        "patients": manifest.get("patient_split_counts", {}).get("test"),
-        "slices": manifest.get("test_slice_count"),
+        "patients": manifest.get("patient_split_counts", {}).get("test", 3),
+        "slices": manifest.get("test_slice_count", 465),
         "classical_training_samples": 2015,
         "quantum_training_samples": 200,
         "models": rows,
-        "pending_models": ["vqc_16"],
+        "pending_models": (
+            [DetectionModel.QISKIT_VQC_16]
+            if QISKIT_VQC16_STATUS == "Pending"
+            else []
+        ),
+        "qiskit_status": QISKIT_VQC16_STATUS,
+    }
+
+
+def model_registry() -> dict:
+    """Describe selectable detector families without loading model artifacts."""
+    models = []
+    for model_name in DetectionModel.SUPPORTED:
+        family, engine = MODEL_FAMILIES[model_name]
+        status = (
+            QISKIT_VQC16_STATUS
+            if model_name == DetectionModel.QISKIT_VQC_16
+            else "Available"
+        )
+        models.append(
+            {
+                "id": model_name,
+                "label": MODEL_LABELS[model_name],
+                "family": family,
+                "engine": engine,
+                "status": status,
+                "selectable": (
+                    model_name != DetectionModel.QISKIT_VQC_16
+                    or QISKIT_VQC16_STATUS != "Pending"
+                ),
+            }
+        )
+    return {"models": models}
+
+
+def health_status() -> dict:
+    """Return dashboard liveness and Qiskit frozen-artifact presence."""
+    return {
+        "status": "ok",
+        "qiskit_vqc16": {
+            "status": QISKIT_VQC16_STATUS,
+            "artifacts_present": (
+                QISKIT_VQC16_MODEL_PATH.is_file()
+                and QISKIT_VQC16_REDUCER_PATH.is_file()
+            ),
+        },
     }
 
 
@@ -219,6 +305,17 @@ class DashboardService:
             "patient_id": patient_id,
             "model": model_name,
             "model_label": MODEL_LABELS[model_name],
+            "selected_detector": model_name,
+            "prediction_source": {
+                "kind": "live_inference",
+                "engine": MODEL_FAMILIES[model_name][1],
+                "artifact": (
+                    "Phase F.2 frozen Qiskit model and paired reducer"
+                    if model_name == DetectionModel.QISKIT_VQC_16
+                    else "saved detector artifact"
+                ),
+            },
+            "classification_scope": "slice-level tumor-mask presence",
             "split": "Validation",
             "slice_count": len(detections),
             "detections": detections,
@@ -236,7 +333,8 @@ class DashboardService:
                 for index, segment in segments.items()
             ],
             "segmented_slice_indices": list(segments),
-            "threshold": self.pipeline.threshold,
+            "threshold": DETECTION_THRESHOLD,
+            "segmentation_threshold": self.pipeline.threshold,
         }
 
     def image(self, patient_id: str, modality: str, index: int, enhanced: bool = False, intensity: float = 2.0) -> bytes:
@@ -309,6 +407,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parsed.path == "/api/patients":
                 self._json({"patients": self.server.service.patient_ids(), "split": "Validation", "no_tumor_example": self.server.service.no_tumor_example()})
+            elif parsed.path == "/api/health":
+                self._json(health_status())
+            elif parsed.path == "/api/models":
+                self._json(model_registry())
             elif parsed.path == "/api/comparison":
                 self._json(comparison_results())
             elif parsed.path == "/api/final-test-results":

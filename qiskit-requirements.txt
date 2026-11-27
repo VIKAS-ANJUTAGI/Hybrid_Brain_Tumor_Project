@@ -1,0 +1,3 @@
+qiskit==2.6.1
+qiskit-aer==0.18.4
+qiskit-machine-learning==0.9.1
