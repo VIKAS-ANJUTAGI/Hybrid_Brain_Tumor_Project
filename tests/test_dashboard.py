@@ -54,6 +54,8 @@ class DashboardTests(unittest.TestCase):
         self.assertAlmostEqual(qiskit["specificity"], 0.482085, places=6)
         self.assertAlmostEqual(qiskit["f1"], 0.549199, places=6)
         self.assertAlmostEqual(qiskit["roc_auc"], 0.725539, places=6)
+        self.assertAlmostEqual(data["models"]["logistic_regression"]["specificity"], 0.700326, places=6)
+        self.assertAlmostEqual(data["models"]["random_forest"]["specificity"], 0.687296, places=6)
 
     def test_qiskit_vqc16_validation_uses_experiment_a_saved_validation_metrics(self):
         data = app.comparison_results()
@@ -67,6 +69,11 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(qiskit["validation_slices"], 620)
         self.assertEqual(qiskit["validation_patients"], 4)
         self.assertEqual(qiskit["training_slices"], 200)
+        self.assertAlmostEqual(data["models"]["logistic_regression"]["specificity"], 0.705729, places=6)
+        self.assertAlmostEqual(data["models"]["random_forest"]["specificity"], 0.726563, places=6)
+        self.assertAlmostEqual(data["models"]["vqc_2"]["specificity"], 0.0, places=6)
+        self.assertAlmostEqual(data["models"]["vqc_4"]["specificity"], 0.721354, places=6)
+        self.assertAlmostEqual(data["models"]["vqc_8"]["specificity"], 0.713542, places=6)
         self.assertEqual(data["models"][DetectionModel.VQC_8]["accuracy"], 0.7645161290322581)
         self.assertAlmostEqual(app.final_test_results()["models"][DetectionModel.QISKIT_VQC_16]["accuracy"], 0.576344, places=6)
 
@@ -74,11 +81,10 @@ class DashboardTests(unittest.TestCase):
         html = (Path(app.ROOT) / "dashboard/static/index.html").read_text(encoding="utf-8-sig")
         script = (Path(app.ROOT) / "dashboard/static/dashboard.js").read_text(encoding="utf-8")
         for label in (
-            "Classical vs Quantum Model Performance",
-            "Quantum Qubit Performance Comparison",
+            "Classical Model Performance",
+            "Quantum architecture &amp; execution",
             "Metric Guide",
-            "Per-patient Accuracy",
-            "Segmentation Dice",
+            "Dice coefficient",
             "Classical detection",
             "Qiskit quantum models",
             "Qiskit quantum models",
@@ -88,9 +94,35 @@ class DashboardTests(unittest.TestCase):
             "Enhanced MRI",
         ):
             self.assertIn(label, html)
+        quantum_section = html.split('<section id="quantum"', 1)[1].split(
+            '<section id="metric-guide"', 1
+        )[0]
+        for label in ("QISKIT VQC-2", "QISKIT VQC-4", "QISKIT VQC-8", "QISKIT VQC-16"):
+            self.assertIn(label, quantum_section)
+        self.assertNotIn("Logistic Regression", quantum_section)
+        self.assertNotIn("Random Forest", quantum_section)
+        self.assertNotIn("Per-Patient Accuracy", html)
+        self.assertNotIn("Global Dice", html)
         self.assertIn("qiskit_vqc_16", script)
         self.assertNotIn("test_predictions.csv", script)
         self.assertIn("'N/A'", script)
+
+    def test_quantum_research_api_keeps_frozen_metrics_separate(self):
+        data = app.quantum_research_results()
+        self.assertEqual(list(data["models"]), [
+            "vqc_2", "vqc_4", "vqc_8", "qiskit_vqc_16",
+        ])
+        self.assertEqual(data["benchmark"]["workload"]["input_rows"], 465)
+        self.assertFalse(data["benchmark"]["workload"]["labels_read_or_used"])
+        self.assertEqual(
+            data["models"]["vqc_4"]["performance"]["accuracy"],
+            app.final_test_results()["models"]["vqc_4"]["accuracy"],
+        )
+        self.assertAlmostEqual(
+            data["models"]["qiskit_vqc_16"]["performance"]["roc_auc"],
+            0.725539,
+            places=6,
+        )
 
     def test_patient_allowlist_uses_only_validation_csv_checkpoint_intersection(self):
         with tempfile.TemporaryDirectory() as temporary:

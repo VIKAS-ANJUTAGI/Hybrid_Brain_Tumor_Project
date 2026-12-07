@@ -136,7 +136,8 @@ function renderComparison(data) {
   const fields = [['Acc', 'accuracy'], ['Prec', 'precision'], ['Rec', 'recall'], ['F1', 'f1'], ['AUC', 'roc_auc']];
   $('comparison-body').innerHTML = keys.map(key => {
     const m = data.models[key] || {};
-    return `<tr><td>${labels[key]}</td><td>${fmt(m.accuracy)}</td><td>${fmt(m.precision)}</td><td>${fmt(m.recall)}</td><td>${fmt(m.f1)}</td><td>${fmt(m.roc_auc)}</td><td>${fmt(m.specificity)}</td><td>${m.training_slices ?? 'N/A'}</td></tr>`;
+    const trainingSamples = typeof m.training_slices === 'number' ? m.training_slices.toLocaleString() : (m.training_slices ?? 'N/A');
+    return `<tr><td>${labels[key]}</td><td>${fmt(m.accuracy)}</td><td>${fmt(m.precision)}</td><td>${fmt(m.recall)}</td><td>${fmt(m.f1)}</td><td>${fmt(m.roc_auc)}</td><td>${fmt(m.specificity)}</td><td>${trainingSamples}</td></tr>`;
   }).join('');
   $('comparison-notes').textContent = (data.notes || []).join(' ');
   $('comparison-chart').innerHTML = keys.map(key => {
@@ -148,41 +149,17 @@ function renderComparison(data) {
   }).join('');
 }
 function pct(value) { return value == null || !Number.isFinite(Number(value)) ? 'N/A' : `${(Number(value) * 100).toFixed(2)}%`; }
-function trainingCount(key, data) {
-  return key.startsWith('vqc_') || key === 'qiskit_vqc_16'
-    ? (data.quantum_training_samples ?? 'N/A')
-    : (data.classical_training_samples ?? 'N/A');
-}
 function renderTestChart(models) {
-  const keys = ['logistic_regression', 'random_forest', 'vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
+  const keys = ['logistic_regression', 'random_forest'];
   const metrics = [['Accuracy', 'accuracy'], ['F1-score', 'f1'], ['ROC-AUC', 'roc_auc']];
   $('test-chart').innerHTML = metrics.map(([title, field]) => `<section class="test-metric" aria-label="${title} by model"><div class="test-metric-head"><b>${title}</b><span>0-100%</span></div>${keys.map(key => {
     const value = Number(models[key]?.[field]), valid = Number.isFinite(value);
-    const family = key.startsWith('vqc_') || key === 'qiskit_vqc_16' ? 'quantum' : 'classical';
-    return `<div class="test-bar-row"><span class="test-bar-label">${labels[key]}</span><div class="test-track"><div class="test-fill ${family}" style="width:${valid ? Math.max(0, Math.min(100, value * 100)) : 0}%"></div></div><span class="test-bar-value">${valid ? `${(value * 100).toFixed(1)}%` : 'N/A'}</span></div>`;
+    return `<div class="test-bar-row"><span class="test-bar-label">${labels[key]}</span><div class="test-track"><div class="test-fill classical" style="width:${valid ? Math.max(0, Math.min(100, value * 100)) : 0}%"></div></div><span class="test-bar-value">${valid ? `${(value * 100).toFixed(1)}%` : 'N/A'}</span></div>`;
   }).join('')}</section>`).join('');
-}
-function renderQuantumChart(models) {
-  const keys = ['vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
-  const series = [['accuracy', 'accuracy'], ['f1', 'f1'], ['roc_auc', 'auc']];
-  const w = 900, h = 215, left = 54, right = 24, top = 12, bottom = 34;
-  const x = i => left + i * ((w - left - right) / (keys.length - 1));
-  const y = v => top + (1 - v) * (h - top - bottom);
-  let svg = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Held-out test accuracy, F1-score and ROC-AUC across 2, 4, 8 and 16 qubits">`;
-  for (let tick = 0; tick <= 1.001; tick += .25) svg += `<line class="grid" x1="${left}" y1="${y(tick)}" x2="${w-right}" y2="${y(tick)}"/><text x="${left-10}" y="${y(tick)+4}" text-anchor="end">${Math.round(tick*100)}%</text>`;
-  svg += `<line class="axis" x1="${left}" y1="${top}" x2="${left}" y2="${h-bottom}"/><line class="axis" x1="${left}" y1="${h-bottom}" x2="${w-right}" y2="${h-bottom}"/>`;
-  keys.forEach((key, i) => { const qubits = key === 'qiskit_vqc_16' ? 16 : Number(key.slice(4)); svg += `<text x="${x(i)}" y="${h-9}" text-anchor="middle">${qubits} qubits</text>`; });
-  series.forEach(([field, css]) => {
-    const vals = keys.map(k => Number(models[k]?.[field]));
-    const points = vals.map((v, i) => Number.isFinite(v) ? `${x(i)},${y(v)}` : '').filter(Boolean);
-    if (points.length > 1) svg += `<polyline class="line-${css}" points="${points.join(' ')}"/>`;
-    vals.forEach((v, i) => { if (Number.isFinite(v)) svg += `<circle class="point-${css}" cx="${x(i)}" cy="${y(v)}" r="4"/>`; });
-  });
-  svg += '</svg>'; $('quantum-chart').innerHTML = svg;
 }
 function renderFinalResults(data) {
   const models = data.models || {};
-  const order = ['logistic_regression', 'random_forest', 'vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
+  const order = ['logistic_regression', 'random_forest'];
   const fields = ['accuracy', 'precision', 'recall', 'specificity', 'f1', 'roc_auc'];
   const best = Object.fromEntries(fields.map(field => [field, Math.max(...order.map(key => models[key]?.[field]).filter(value => value != null && Number.isFinite(Number(value))).map(Number))]));
   $('test-cohort').textContent = `${data.patients ?? 'N/A'} patients, ${data.slices ?? 'N/A'} slices`;
@@ -190,16 +167,62 @@ function renderFinalResults(data) {
   renderTestChart(models);
   $('final-comparison-body').innerHTML = order.map(key => {
     const model = models[key] || {};
-    const samples = trainingCount(key, data);
+    const samples = data.classical_training_samples ?? 'N/A';
     return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${Number(model[field]) === best[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}<td>${typeof samples === 'number' ? samples.toLocaleString() : samples}</td></tr>`;
   }).join('');
-  renderQuantumChart(models);
-  const quantum = ['vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
-  $('qubit-comparison-body').innerHTML = quantum.map(key => {
-    const model = models[key] || {};
-    const qubits = key === 'qiskit_vqc_16' ? 16 : Number(key.slice(4));
-    return `<tr><td>${labels[key]}</td><td>${qubits}</td>${fields.map(field => `<td>${pct(model[field])}</td>`).join('')}</tr>`;
+}
+function latency(value) {
+  return value == null || !Number.isFinite(Number(value))
+    ? 'N/A'
+    : `${Number(value).toFixed(2)} ms`;
+}
+function trainDuration(value) {
+  return value == null || !Number.isFinite(Number(value))
+    ? 'Not recorded'
+    : `${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })} s`;
+}
+function renderQuantumResearch(data) {
+  const keys = ['vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
+  const models = data.models || {};
+  const rows = [
+    ['Qubit Count', model => model.qubit_count],
+    ['Trainable Parameter Count', model => `${model.trainable_parameter_count} total<br>${model.quantum_trainable_parameter_count} circuit + ${model.classical_head_trainable_parameter_count} head`],
+    ['Ansatz Layers', model => model.ansatz_layers],
+    ['Transpiled Circuit Depth', model => model.transpiled_circuit_depth],
+    ['Entangling Gate Count', model => model.entangling_gate_count],
+    ['Feature Encoding Strategy', model => `RY angle encoding<br>${model.qubit_count} input angles`],
+    ['Feature Reduction Method', model => model.feature_reduction_method.split(' → ').join('<br>')],
+    ['Quantum Circuit Evaluations<br>per Prediction', model => `${model.circuit_evaluations_per_prediction} exact`],
+    ['Quantum Gradient Evaluations<br>per Optimization Step', model => {
+      const details = model.gradient_evaluation_details || {};
+      const tail = details.final_partial_batch_evaluations;
+      return `${Number(model.gradient_evaluation_details.full_batch_evaluations).toLocaleString()} full · ${Number(tail).toLocaleString()} tail`;
+    }],
+    ['Median Inference Latency', model => latency(model.median_inference_latency_ms)],
+    ['P95 Inference Latency', model => latency(model.p95_inference_latency_ms)],
+    ['Actual Training Duration', model => trainDuration(model.training_duration_seconds)],
+    ['Simulator Execution Method', model => `StatevectorEstimator · exact<br>${model.precision} · 0 shots`],
+  ];
+  $('quantum-architecture-body').innerHTML = rows.map(([label, value]) =>
+    `<tr><th scope="row">${label}</th>${keys.map(key => `<td>${value(models[key] || {})}</td>`).join('')}</tr>`
+  ).join('');
+  $('quantum-performance-body').innerHTML = keys.map(key => {
+    const model = models[key]?.performance || {};
+    return `<tr><th scope="row">${labels[key]}</th>${['accuracy', 'precision', 'recall', 'specificity', 'f1', 'roc_auc'].map(field => `<td>${pct(model[field])}</td>`).join('')}</tr>`;
   }).join('');
+
+  const benchmark = data.benchmark || {};
+  const workload = benchmark.workload || {};
+  const runtime = benchmark.runtime || {};
+  const hardware = benchmark.hardware || {};
+  $('quantum-benchmark-note').textContent =
+    `${runtime.backend || 'N/A'} · ${runtime.execution || 'N/A'} · ${runtime.precision || 'N/A'} · ` +
+    `${workload.measured_predictions_per_model ?? 'N/A'} held-out feature rows per model · ` +
+    `${hardware.processor || hardware.platform || 'N/A'} (${hardware.logical_cpu_count ?? 'N/A'} logical CPUs).`;
+  $('quantum-metric-note').textContent =
+    `Depth uses Qiskit transpilation to ${models.vqc_2?.transpiled_basis?.join(', ') || 'u, cx'} at optimization level 0. ` +
+    `Gradient counts are parameter-shift circuit-evaluation equivalents for a full ${models.vqc_2?.gradient_evaluation_details?.batch_size ?? 'N/A'}-sample step, include input gradients, and exclude classical-head gradients. ` +
+    `${workload.latency_scope || ''}`;
 }
 async function init() {
   try {
@@ -220,7 +243,12 @@ async function init() {
   try { renderComparison(await api('/api/comparison')); }
   catch (error) { $('comparison-body').innerHTML = `<tr><td colspan="8">${error.message}</td></tr>`; }
   try { renderFinalResults(await api('/api/final-test-results')); }
-  catch (error) { $('final-comparison-body').innerHTML = `<tr><td colspan="8">Final test results unavailable: ${error.message}</td></tr>`; $('qubit-comparison-body').innerHTML = `<tr><td colspan="8">Final test results unavailable: ${error.message}</td></tr>`; }
+  catch (error) { $('final-comparison-body').innerHTML = `<tr><td colspan="8">Final test results unavailable: ${error.message}</td></tr>`; }
+  try { renderQuantumResearch(await api('/api/quantum-research')); }
+  catch (error) {
+    $('quantum-architecture-body').innerHTML = `<tr><td colspan="5">Quantum architecture and benchmark metrics unavailable: ${error.message}</td></tr>`;
+    $('quantum-performance-body').innerHTML = `<tr><td colspan="7">Quantum performance metrics unavailable: ${error.message}</td></tr>`;
+  }
   try {
     const data = await api('/api/segmentation-metrics'); $('metric-slices').textContent = data.slices ?? '—';
     $('metric-aggregation').textContent = data.aggregation ?? 'Per-slice macro average across the validation cohort';

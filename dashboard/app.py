@@ -44,6 +44,7 @@ QISKIT_VQC16_TRAINING_CONFIG = (
 )
 SEGMENTATION_REPORT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/segmentation_metrics.json"
 FINAL_RESULTS_DIR = RESULTS / "final_test_evaluation_20261120T190221Z"
+DETECTION_TEST_METRICS = FINAL_RESULTS_DIR / "detection_test_metrics.json"
 UNET_CHECKPOINT = RESULTS / "segmentation_runs/unet_baseline_20261120T173712Z/best_checkpoint.pt"
 QISKIT_TEST_METRICS = (
     RESULTS
@@ -138,15 +139,34 @@ def _standard_metrics(values: dict | None) -> dict:
         "accuracy": values.get("accuracy"),
         "precision": values.get("precision"),
         "recall": values.get("recall"),
-        "specificity": values.get("specificity"),
+        "specificity": _specificity(values),
         "f1": values.get("f1_score"),
         "roc_auc": values.get("roc_auc"),
     }
 
 
+def _specificity(values: dict) -> float | None:
+    """Use recorded specificity or derive it from the saved confusion matrix."""
+    specificity = values.get("specificity")
+    if specificity is not None:
+        return specificity
+    matrix = values.get("confusion_matrix")
+    labels = values.get("confusion_matrix_labels", (0, 1))
+    try:
+        negative_index = list(labels).index(0)
+        positive_index = list(labels).index(1)
+        true_negatives = float(matrix[negative_index][negative_index])
+        false_positives = float(matrix[negative_index][positive_index])
+        negative_count = true_negatives + false_positives
+        return true_negatives / negative_count if negative_count else None
+    except (IndexError, TypeError, ValueError):
+        return None
+
+
 def final_test_results() -> dict:
     """Return frozen held-out test metrics from saved tabular artifacts only."""
     rows: dict[str, dict] = {}
+    detection_test_metrics = _json_file(DETECTION_TEST_METRICS).get("models", {})
     path = FINAL_RESULTS_DIR / "model_comparison.csv"
     if path.is_file():
         with path.open(newline="", encoding="utf-8") as stream:
@@ -166,6 +186,12 @@ def final_test_results() -> dict:
                     "hybrid_dice": float(row["hybrid_global_dice"]),
                     "latency_ms": None,
                 }
+    # The frozen comparison CSV predates specificity. Fill that column from
+    # the matching saved test report without recalculating or changing scores.
+    for name, result in rows.items():
+        if result.get("specificity") is None:
+            aggregate = detection_test_metrics.get(name, {}).get("aggregate", {})
+            result["specificity"] = _specificity(aggregate)
     manifest = _json_file(FINAL_RESULTS_DIR / "experiment_manifest.json")
     qiskit_metrics = _json_file(QISKIT_TEST_METRICS).get("aggregate", {})
     if qiskit_metrics:
@@ -205,6 +231,54 @@ def final_test_results() -> dict:
             else []
         ),
         "qiskit_status": QISKIT_VQC16_STATUS,
+    }
+
+
+def quantum_research_results() -> dict:
+    """Combine saved architecture, timing, and frozen test-metric sources."""
+    from models.quantum.research_metrics import (
+        BENCHMARK_RESULTS,
+        MODEL_IDS,
+        architecture_metrics,
+    )
+
+    if not BENCHMARK_RESULTS.is_file():
+        raise FileNotFoundError(
+            "Quantum inference benchmark is unavailable; run "
+            "scripts/benchmark_quantum_models.py."
+        )
+    benchmark = _json_file(BENCHMARK_RESULTS)
+    if set(benchmark.get("models", {})) != set(MODEL_IDS):
+        raise ValueError("Quantum inference benchmark is incomplete")
+
+    frozen_models = final_test_results()["models"]
+    architectures = architecture_metrics()
+    models = {}
+    for model_id in MODEL_IDS:
+        if model_id not in frozen_models:
+            raise ValueError(f"Frozen held-out metrics are unavailable for {model_id}")
+        model = dict(architectures[model_id])
+        model.update(benchmark["models"][model_id])
+        model["performance"] = frozen_models[model_id]
+        models[model_id] = model
+
+    return {
+        "models": models,
+        "benchmark": {
+            "recorded_at_utc": benchmark["recorded_at_utc"],
+            "hardware": benchmark["hardware"],
+            "runtime": benchmark["runtime"],
+            "workload": benchmark["workload"],
+        },
+        "predictive_performance_source": {
+            "vqc_2_vqc_4_vqc_8": (
+                "results/phase_j_qiskit_migration_20261127/test_metrics.json"
+            ),
+            "qiskit_vqc_16": (
+                "results/phase_f_qiskit_vqc16/phase_f2_final_test_evaluation/"
+                "test_metrics.json"
+            ),
+        },
     }
 
 
@@ -449,6 +523,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(comparison_results())
             elif parsed.path == "/api/final-test-results":
                 self._json(final_test_results())
+            elif parsed.path == "/api/quantum-research":
+                self._json(quantum_research_results())
             elif parsed.path == "/api/segmentation-metrics":
                 self._json(segmentation_metrics())
             elif len(parts) == 4 and parts[:2] == ["api", "analyze"]:

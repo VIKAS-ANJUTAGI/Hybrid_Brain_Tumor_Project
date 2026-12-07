@@ -14,7 +14,7 @@
     <div class="side-label">EVALUATION</div>
     <a class="nav active" href="#overview"><span>◫</span> Overview</a>
     <a class="nav" href="#held-out"><span>▤</span> Held-out performance</a>
-    <a class="nav" href="#quantum"><span>⌘</span> Quantum comparison</a>
+    <a class="nav" href="#quantum"><span>⌘</span> Quantum research</a>
     <a class="nav" href="#segmentation-metrics"><span>◉</span> U-Net segmentation</a>
     <a class="nav" href="#validation"><span>↗</span> Validation results</a>
     <div class="side-divider"></div>
@@ -66,20 +66,49 @@
     </section>
 
     <section id="held-out" class="card evaluation-card" aria-labelledby="heldout-title">
-      <div class="section-head"><div><div class="eyebrow">PRIMARY EVALUATION · HELD-OUT TEST</div><h2 id="heldout-title">Classical vs Quantum Model Performance</h2><p class="section-subtitle">Six models evaluated on the same final test cohort · Higher scores indicate stronger performance</p></div><span class="table-badge test-badge">FINAL TEST</span></div>
+      <div class="section-head"><div><div class="eyebrow">CLASSICAL DETECTORS · HELD-OUT TEST</div><h2 id="heldout-title">Classical Model Performance</h2><p class="section-subtitle">Logistic Regression and Random Forest on the frozen final test cohort</p></div><span class="table-badge test-badge">FINAL TEST</span></div>
       <div class="test-context"><span class="context-mark">●</span><span>Final cohort <b id="test-cohort">3 patients · 465 slices</b></span><span class="context-divider"></span><span>Target <b>Slice-level mask presence</b></span></div>
-      <div class="metric-legend"><span><i class="swatch swatch-teal"></i> Classical</span><span><i class="swatch swatch-navy"></i> Quantum</span><span class="legend-note">Percent of held-out test slices</span></div>
-      <div id="test-chart" class="test-chart" role="img" aria-label="Held-out test accuracy, F1-score, and ROC-AUC by model"></div>
+      <div id="test-chart" class="test-chart classical-test-chart" role="img" aria-label="Held-out test accuracy, F1-score, and ROC-AUC for classical models"></div>
       <div class="table-heading"><div><h3>Complete metric comparison</h3><p>Recorded metrics and original training sample counts</p></div><span class="table-unit">Score as % · training samples as count</span></div>
-      <div class="table-scroll"><table class="results-table test-results-table" aria-label="Held-out test performance across six models"><thead><tr><th>MODEL</th><th>ACCURACY</th><th>PRECISION</th><th>RECALL</th><th>SPECIFICITY</th><th>F1-SCORE</th><th>ROC-AUC</th><th>TRAINING SAMPLES</th></tr></thead><tbody id="final-comparison-body"><tr><td colspan="8">Loading saved final test results…</td></tr></tbody></table></div>
-      <p class="table-note">Classical models used 2,015 training samples; quantum models used 200. The training budgets differ. Highlighting marks the highest recorded score within each metric.</p>
+      <div class="table-scroll"><table class="results-table test-results-table" aria-label="Held-out test performance for classical models"><thead><tr><th>MODEL</th><th>ACCURACY</th><th>PRECISION</th><th>RECALL</th><th>SPECIFICITY</th><th>F1-SCORE</th><th>ROC-AUC</th><th>TRAINING SAMPLES</th></tr></thead><tbody id="final-comparison-body"><tr><td colspan="8">Loading saved final test results…</td></tr></tbody></table></div>
+      <p class="table-note">Quantum classifiers are compared separately in the Quantum Research section. No cross-family advantage is inferred.</p>
     </section>
 
     <section id="quantum" class="card evaluation-card quantum-card" aria-labelledby="quantum-title">
-      <div class="section-head"><div><div class="eyebrow">CONFIGURATION STUDY · HELD-OUT TEST</div><h2 id="quantum-title">Quantum Qubit Performance Comparison</h2><p class="section-subtitle">Qiskit variational classifiers across the recorded qubit configurations</p></div><span class="table-badge quantum-badge">4 CONFIGURATIONS</span></div>
-      <div class="quantum-chart-panel"><div class="chart-heading"><div><h3>Test metric profile by qubit count</h3><p>Actual recorded test scores · scale 0–100%</p></div><div class="chart-legend"><span><i class="dot-accuracy"></i> Accuracy</span><span><i class="dot-f1"></i> F1-score</span><span><i class="dot-auc"></i> ROC-AUC</span></div></div><div id="quantum-chart" class="quantum-chart" role="img" aria-label="Test accuracy, F1-score and ROC-AUC by qubit count"></div></div>
-      <div class="table-scroll"><table class="results-table quantum-results-table" aria-label="Quantum held-out test metric comparison"><thead><tr><th>MODEL</th><th>QUBITS</th><th>ACCURACY</th><th>PRECISION</th><th>RECALL</th><th>SPECIFICITY</th><th>F1-SCORE</th><th>ROC-AUC</th></tr></thead><tbody id="qubit-comparison-body"><tr><td colspan="8">Loading saved final test results…</td></tr></tbody></table></div>
-      <p class="table-note">VQC-16 is an experimental Qiskit classifier. Results describe these configurations only and do not establish quantum advantage.</p>
+      <div class="section-head"><div><div class="eyebrow">QUANTUM RESEARCH · QISKIT VARIATIONAL CLASSIFIERS</div><h2 id="quantum-title">Quantum architecture &amp; execution</h2><p class="section-subtitle">Four saved Qiskit models, shown with equal emphasis; circuit complexity and predictive scores are separate</p></div><span class="table-badge quantum-badge">VQC-2 · 4 · 8 · 16</span></div>
+      <div class="quantum-protocol"><b>Matched execution benchmark</b><span id="quantum-benchmark-note">Loading saved simulator, workload and host details…</span></div>
+      <div class="table-heading"><div><h3>Architecture &amp; execution metrics</h3><p>Values extracted from each saved model, paired reducer and Qiskit circuit</p></div><span class="table-unit">Architecture / execution</span></div>
+      <div class="table-scroll quantum-architecture-scroll"><table class="results-table quantum-architecture-table" aria-label="Quantum architecture and execution comparison across four Qiskit models"><thead><tr><th>METRIC</th><th>QISKIT VQC-2</th><th>QISKIT VQC-4</th><th>QISKIT VQC-8</th><th>QISKIT VQC-16</th></tr></thead><tbody id="quantum-architecture-body"><tr><td colspan="5">Loading actual circuit and benchmark metrics…</td></tr></tbody></table></div>
+      <p id="quantum-metric-note" class="table-note quantum-method-note"></p>
+      <div class="table-heading quantum-performance-heading"><div><h3>Held-out predictive performance</h3><p>Frozen slice-level test results · 3 patients · 465 slices</p></div><span class="table-unit">Score as %</span></div>
+      <div class="table-scroll"><table class="results-table quantum-performance-table" aria-label="Frozen held-out predictive metrics for the four Qiskit models"><thead><tr><th>MODEL</th><th>ACCURACY</th><th>PRECISION</th><th>RECALL</th><th>SPECIFICITY</th><th>F1-SCORE</th><th>ROC-AUC</th></tr></thead><tbody id="quantum-performance-body"><tr><td colspan="7">Loading frozen test metrics…</td></tr></tbody></table></div>
+      <p class="table-note">These are the existing frozen evaluation results. Predictions and scores were not changed or recomputed; they do not establish quantum advantage.</p>
+    </section>
+
+    <section id="metric-guide" class="card metric-guide-card" aria-labelledby="metric-guide-title">
+      <div class="section-head"><div><div class="eyebrow">HOW TO READ THE RESULTS</div><h2 id="metric-guide-title">Metric Guide</h2><p class="section-subtitle">Concise definitions for classification, circuit architecture and segmentation measures</p></div><span class="guide-mark" aria-hidden="true">i</span></div>
+      <div class="metric-guide-groups">
+        <section class="metric-guide-group"><h3><span>01</span> Classification</h3><dl class="metric-guide">
+          <div><dt>Accuracy</dt><dd>Share of all slices classified correctly.</dd></div>
+          <div><dt>Precision</dt><dd>Share of predicted-positive slices that are positive.</dd></div>
+          <div><dt>Recall</dt><dd>Share of positive slices detected.</dd></div>
+          <div><dt>Specificity</dt><dd>Share of negative slices correctly rejected.</dd></div>
+          <div><dt>F1-score</dt><dd>Harmonic mean of precision and recall.</dd></div>
+          <div><dt>ROC-AUC</dt><dd>Ranking discrimination across classification thresholds.</dd></div>
+        </dl></section>
+        <section class="metric-guide-group"><h3><span>02</span> Quantum architecture</h3><dl class="metric-guide">
+          <div><dt>Qubit Count</dt><dd>Number of qubits in the classifier circuit.</dd></div>
+          <div><dt>Trainable Parameters</dt><dd>Optimized circuit weights plus learned classical-head parameters.</dd></div>
+          <div><dt>Circuit Depth</dt><dd>Longest sequential gate path after transpilation to the stated basis.</dd></div>
+          <div><dt>Ansatz Depth</dt><dd>Number of repeated trainable rotation-and-entanglement layers.</dd></div>
+          <div><dt>Entangling Gates</dt><dd>Count of two-qubit CX gates in the transpiled circuit.</dd></div>
+          <div><dt>Circuit Evaluations</dt><dd>Expectation evaluations for one prediction or parameter-shift gradients per optimizer step.</dd></div>
+          <div><dt>Inference Latency</dt><dd>Measured per-slice reducer plus classifier time; median and P95 summarize the workload.</dd></div>
+        </dl></section>
+        <section class="metric-guide-group"><h3><span>03</span> Segmentation</h3><dl class="metric-guide">
+          <div><dt>Dice coefficient</dt><dd>Overlap of predicted and reference tumor masks; applies to segmentation, not slice classification.</dd></div>
+        </dl><p class="guide-callout">Detection metrics describe slice-level tumor-presence classification. Dice describes mask overlap and is reported only for segmentation.</p></section>
+      </div>
     </section>
 
     <section id="segmentation-metrics" class="card evaluation-card segmentation-evaluation" aria-labelledby="seg-eval-title">
@@ -104,8 +133,6 @@
     </section>
 
     <section id="disclosure" class="disclosure-card" aria-labelledby="disclosure-title"><div class="disclosure-icon">i</div><div class="disclosure-content"><div class="eyebrow">INTERPRETATION &amp; LIMITATIONS</div><h2 id="disclosure-title">Scientific disclosure</h2><p>Experimental quantum slice classifier. Evaluated on 465 slices from three held-out patients. Performance does not establish clinical reliability or quantum advantage.</p><ul><li>Classical models used <b>2,015 training samples</b>; quantum models used <b>200</b>.</li><li>The final held-out test cohort contains <b>three patients and 465 slices</b>.</li><li><b>VQC-16</b> is an experimental Qiskit classifier.</li><li>The target represents <b>slice-level tumor-mask presence</b>, not definitive patient-level diagnosis.</li><li>No quantum advantage or clinical reliability has been established.</li></ul><div class="disclosure-foot">Experimental research prototype · Not a clinical diagnostic device</div></div></section>
-
-    <details id="metric-guide" class="card metric-guide-card"><summary>Metric Guide <span>Definitions for the measures shown above</span></summary><dl class="metric-guide"><div><dt>Accuracy</dt><dd>Percentage of all predictions that are correct.</dd></div><div><dt>Precision</dt><dd>Percentage of predicted-positive cases that are actually positive.</dd></div><div><dt>Recall / Sensitivity</dt><dd>Percentage of actual positive cases correctly detected.</dd></div><div><dt>F1-score</dt><dd>Harmonic mean of precision and recall.</dd></div><div><dt>Specificity</dt><dd>Percentage of actual negative cases correctly classified.</dd></div><div><dt>Per-patient Accuracy</dt><dd>Accuracy calculated independently for each patient.</dd></div><div><dt>Per-slice Latency</dt><dd>Time required to process one MRI slice.</dd></div><div><dt>Segmentation Dice</dt><dd>Overlap between the predicted tumor mask and ground-truth mask.</dd></div><div><dt>IoU</dt><dd>Intersection divided by union of predicted and ground-truth masks.</dd></div></dl><p class="guide-callout">Detection metrics evaluate slice-level tumor presence classification. Segmentation metrics evaluate overlap between predicted and ground-truth masks; they measure different tasks.</p></details>
 
     <section id="workbench" class="workbench-section"><div class="workbench-heading"><div class="eyebrow">INTERACTIVE ANALYSIS</div><h2>MRI workbench</h2><p>Live validation-cohort slice analysis and conditional segmentation</p></div>
       <div class="layout">
