@@ -6,7 +6,12 @@ import csv
 import io
 import json
 import mimetypes
+import re
 import sys
+import tempfile
+import uuid
+from email.parser import BytesParser
+from email.policy import default
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -368,6 +373,7 @@ class DashboardService:
         self.allowed_patients: list[str] | None = None
         self.patients: dict[str, object] = {}
         self.results: dict[tuple[str, str], object] = {}
+        self.uploads: dict[str, dict] = {}
 
     def patient_ids(self) -> list[str]:
         if self.allowed_patients is None:
@@ -407,6 +413,96 @@ class DashboardService:
             modalities = {name: patient.volumes[name] for name in settings.MRI_MODALITIES}
             self.results[key] = self.pipeline.run_patient(patient_id, modalities, model_name)
         result = self.results[key]
+        return self._format_result(result, patient_id, model_name, "Validation")
+
+    def upload_patient(self, files: list[tuple[str, bytes]]) -> dict:
+        """Load one uploaded four-modality MRI in memory for inference only."""
+        try:
+            import nibabel as nib
+        except ImportError as exc:
+            raise RuntimeError("MRI upload requires nibabel in this Python environment") from exc
+        volumes: dict[str, np.ndarray] = {}
+        for filename, content in files:
+            base = Path(filename).name.lower()
+            matches = [name for name in settings.MRI_MODALITIES if re.search(rf"[-_]{re.escape(name)}\.nii(?:\.gz)?$", base)]
+            if len(matches) != 1:
+                raise ValueError(f"Could not identify a supported MRI modality from {Path(filename).name}")
+            modality = matches[0]
+            if modality in volumes:
+                raise ValueError(f"More than one {modality.upper()} file was uploaded")
+            if not base.endswith((".nii", ".nii.gz")):
+                raise ValueError("Upload NIfTI files ending in .nii or .nii.gz")
+            try:
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    temp_path = Path(temp_dir) / ("volume.nii.gz" if base.endswith(".nii.gz") else "volume.nii")
+                    temp_path.write_bytes(content)
+                    image = nib.load(str(temp_path))
+                    volumes[modality] = np.asanyarray(image.dataobj)
+            except Exception as exc:
+                raise ValueError(f"Unable to read {modality.upper()} NIfTI volume") from exc
+        missing = [name.upper() for name in settings.MRI_MODALITIES if name not in volumes]
+        if missing:
+            raise ValueError("Upload all four MRI modalities: " + ", ".join(missing))
+        shape = volumes[settings.MRI_MODALITIES[0]].shape
+        if len(shape) != 3 or shape[:2] != (240, 240) or any(value.shape != shape for value in volumes.values()):
+            raise ValueError("All four MRI volumes must have identical native 240x240xZ shapes")
+        for name, volume in volumes.items():
+            if not np.issubdtype(volume.dtype, np.number) or np.iscomplexobj(volume) or not np.isfinite(volume).all():
+                raise ValueError(f"{name.upper()} must contain finite real-valued MRI intensities")
+        upload_id = uuid.uuid4().hex
+        self.uploads.clear()
+        self.results = {key: value for key, value in self.results.items() if not key[0].startswith("upload-")}
+        self.uploads[upload_id] = {"volumes": volumes, "name": "Uploaded MRI"}
+        return {"upload_id": upload_id, "slices": int(shape[2]), "modalities": list(settings.MRI_MODALITIES)}
+
+    def analyze_upload(self, upload_id: str, model_name: str) -> dict:
+        if model_name not in DetectionModel.SUPPORTED:
+            raise ValueError("Choose a supported detection model")
+        uploaded = self.uploads.get(upload_id)
+        if uploaded is None:
+            raise ValueError("Uploaded MRI session expired; upload the four files again")
+        patient_id = f"upload-{upload_id}"
+        key = (patient_id, model_name)
+        if key not in self.results:
+            self.results[key] = self.pipeline.run_patient(patient_id, uploaded["volumes"], model_name)
+        return self._format_result(self.results[key], patient_id, model_name, "Uploaded MRI")
+
+    def upload_image(self, upload_id: str, modality: str, index: int, enhanced: bool = False, intensity: float = 2.0) -> bytes:
+        if modality not in MODALITIES:
+            raise ValueError("Unknown MRI modality")
+        uploaded = self.uploads.get(upload_id)
+        if uploaded is None:
+            raise ValueError("Uploaded MRI session expired; upload the four files again")
+        volume = uploaded["volumes"][modality]
+        if index < 0 or index >= volume.shape[2]:
+            raise ValueError("Slice index is outside this MRI volume")
+        image = volume[:, :, index]
+        if enhanced:
+            import cv2
+            finite = np.nan_to_num(image.astype(np.float32))
+            low, high = np.percentile(finite, (1, 99))
+            scaled = np.clip((finite - low) / max(float(high - low), 1e-6) * 255, 0, 255).astype(np.uint8)
+            image = cv2.createCLAHE(clipLimit=float(np.clip(intensity, 1, 4)), tileGridSize=(8, 8)).apply(scaled)
+        return png_data(image)
+
+    def upload_segmentation_image(self, upload_id: str, model_name: str, index: int, kind: str) -> bytes:
+        uploaded = self.uploads.get(upload_id)
+        if uploaded is None:
+            raise ValueError("Uploaded MRI session expired; upload the four files again")
+        self.analyze_upload(upload_id, model_name)
+        result = self.results[(f"upload-{upload_id}", model_name)]
+        segment = next((item for item in result.segmented_slices if item.slice_index == index), None)
+        if segment is None:
+            raise ValueError("This slice was not selected for segmentation")
+        if kind == "prediction":
+            return png_data(segment.binary_mask.astype(np.uint8))
+        if kind == "probability":
+            return png_data(segment.probability_map, gray=False)
+        if kind == "overlay":
+            return png_data(uploaded["volumes"]["t1c"][:, :, index], segment.binary_mask)
+        raise ValueError("Uploaded MRI has no ground-truth mask")
+
+    def _format_result(self, result, patient_id: str, model_name: str, split: str) -> dict:
         detections = [{"slice_index": d.slice_index, "probability": d.probability, "prediction": d.predicted_class} for d in result.detections]
         segments = {item.slice_index: item for item in result.segmented_slices}
         return {
@@ -424,7 +520,7 @@ class DashboardService:
                 ),
             },
             "classification_scope": "slice-level tumor-mask presence",
-            "split": "Validation",
+            "split": split,
             "slice_count": len(detections),
             "detections": detections,
             "positive_slices": sum(d["prediction"] == 1 for d in detections),
@@ -529,6 +625,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(segmentation_metrics())
             elif len(parts) == 4 and parts[:2] == ["api", "analyze"]:
                 self._json(self.server.service.analyze(parts[2], parts[3]))
+            elif len(parts) == 5 and parts[:2] == ["api", "upload"] and parts[3] == "analyze":
+                self._json(self.server.service.analyze_upload(parts[2], parts[4]))
+            elif len(parts) == 6 and parts[:2] == ["api", "upload"] and parts[3] == "image":
+                query = parse_qs(parsed.query)
+                content = self.server.service.upload_image(parts[2], parts[4], int(parts[5]), query.get("view", ["original"])[0] == "enhanced", float(query.get("intensity", [2])[0]))
+                self._bytes(content, "image/png")
+            elif len(parts) == 7 and parts[:2] == ["api", "upload"] and parts[3] == "segment":
+                content = self.server.service.upload_segmentation_image(parts[2], parts[4], int(parts[5]), parts[6])
+                self._bytes(content, "image/png")
             elif len(parts) == 5 and parts[:2] == ["api", "image"]:
                 query = parse_qs(parsed.query)
                 content = self.server.service.image(parts[2], parts[3], int(parts[4]), query.get("view", ["original"])[0] == "enhanced", float(query.get("intensity", [2])[0]))
@@ -554,6 +659,38 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "Required validation data or model artifact is unavailable. Check the configured saved artifacts."}, 503)
         except Exception:
             self._json({"error": "Unable to complete this request. Check that the configured validation data and model artifacts are available."}, 500)
+
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/upload":
+            self._json({"error": "Not found"}, 404)
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if length <= 0 or length > 512 * 1024 * 1024:
+                self._json({"error": "Upload must be between 1 byte and 512 MB"}, 413)
+                return
+            content_type = self.headers.get("Content-Type", "")
+            if not content_type.lower().startswith("multipart/form-data;"):
+                self._json({"error": "Upload the four NIfTI files using the MRI file picker"}, 400)
+                return
+            body = self.rfile.read(length)
+            message = BytesParser(policy=default).parsebytes(
+                f"Content-Type: {content_type}\r\nMIME-Version: 1.0\r\n\r\n".encode("ascii") + body
+            )
+            files = []
+            for part in message.iter_parts():
+                filename = part.get_filename()
+                if filename:
+                    payload = part.get_payload(decode=True)
+                    if payload is not None:
+                        files.append((filename, payload))
+            if len(files) != len(settings.MRI_MODALITIES):
+                raise ValueError("Select exactly four NIfTI files: T1C, T1N, T2W and T2F")
+            self._json(self.server.service.upload_patient(files), 201)
+        except ValueError as exc:
+            self._json({"error": str(exc)}, 400)
+        except Exception:
+            self._json({"error": "Unable to load these MRI files. Check they are valid NIfTI volumes."}, 500)
 
 
 def create_server(host: str = "127.0.0.1", port: int = 8000, dashboard_service: DashboardService | None = None):

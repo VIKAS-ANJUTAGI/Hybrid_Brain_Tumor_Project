@@ -1,6 +1,6 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const state = { patients: [], patient: null, model: 'logistic_regression', result: null, index: 0, modality: 't1c', zoom: 1 };
+const state = { patients: [], patient: null, uploadId: null, model: 'logistic_regression', result: null, index: 0, modality: 't1c', zoom: 1 };
 const labels = { logistic_regression: 'Logistic Regression', random_forest: 'Random Forest', vqc_2: 'Qiskit VQC-2', vqc_4: 'Qiskit VQC-4', vqc_8: 'Qiskit VQC-8', qiskit_vqc_16: 'Qiskit VQC-16' };
 const metricKeys = [['Acc', 'accuracy'], ['Prec', 'precision'], ['Rec', 'recall'], ['F1', 'f1'], ['AUC', 'roc_auc']];
 
@@ -40,13 +40,17 @@ function refreshDisplay() {
   });
 }
 function setZoom(value) { state.zoom = Math.max(1, Math.min(3, Math.round(value * 10) / 10)); refreshDisplay(); }
+function mriPath(modality, index, view = 'original') {
+  const root = state.uploadId ? `/api/upload/${state.uploadId}/image` : `/api/image/${encodeURIComponent(state.patient)}`;
+  return `${root}/${modality}/${index}?view=${view}&intensity=${$('enhancement-intensity').value}&t=${Date.now()}`;
+}
 function loadMri() {
-  if (!state.patient) return;
+  if (!state.patient && !state.uploadId) return;
   const load = (id, loading, view) => {
     const image = $(id); image.hidden = true; $(loading).hidden = false;
     image.onload = () => { $(loading).hidden = true; image.hidden = false; refreshDisplay(); };
     image.onerror = () => { $(loading).textContent = 'MRI image unavailable for this slice'; };
-    image.src = `/api/image/${encodeURIComponent(state.patient)}/${state.modality}/${state.index}?view=${view}&intensity=${$('enhancement-intensity').value}&t=${Date.now()}`;
+    image.src = mriPath(state.modality, state.index, view);
   };
   load('mri-image', 'image-loading', 'original');
   $('enhanced-panel').hidden = !$('enhanced-toggle').checked;
@@ -107,18 +111,23 @@ function updateSegmentation() {
   $('seg-threshold').textContent = Number(state.result.segmentation_threshold ?? state.result.threshold).toFixed(2);
   $('mask-state').textContent = segment?.mask_nonempty ? 'Tumor pixels predicted' : 'Empty predicted mask';
   $('empty-mask-note').hidden = Boolean(segment?.mask_nonempty);
-  const base = `/api/segment/${encodeURIComponent(state.patient)}/${state.model}/${state.index}/`;
-  $('seg-original-image').src = `/api/image/${encodeURIComponent(state.patient)}/t1c/${state.index}?t=${Date.now()}`;
-  $('overlay-image').src = `${base}overlay?t=${Date.now()}`;
-  $('prediction-image').src = `${base}prediction?t=${Date.now()}`;
-  $('ground-image').src = `${base}ground_truth_mask?t=${Date.now()}`;
+  const base = state.uploadId
+    ? `/api/upload/${state.uploadId}/segment/${state.model}/${state.index}`
+    : `/api/segment/${encodeURIComponent(state.patient)}/${state.model}/${state.index}`;
+  $('seg-original-image').src = mriPath('t1c', state.index);
+  $('overlay-image').src = `${base}/overlay?t=${Date.now()}`;
+  $('prediction-image').src = `${base}/prediction?t=${Date.now()}`;
+  $('ground-image').closest('figure').hidden = Boolean(state.uploadId);
+  if (!state.uploadId) $('ground-image').src = `${base}/ground_truth_mask?t=${Date.now()}`;
 }
 async function analyze() {
-  if (!state.patient) return;
+  if (!state.patient && !state.uploadId) return;
   state.model = $('model').value; $('analyze').disabled = true; $('analyze').classList.add('is-loading');
   $('analyze').innerHTML = '<span>◌</span> Running inference…'; setStatus('Loading saved model and analyzing all slices…', 'loading');
   try {
-    state.result = await api(`/api/analyze/${encodeURIComponent(state.patient)}/${state.model}`);
+    state.result = await api(state.uploadId
+      ? `/api/upload/${state.uploadId}/analyze/${state.model}`
+      : `/api/analyze/${encodeURIComponent(state.patient)}/${state.model}`);
     state.index = Math.min(state.index, state.result.slice_count - 1);
     $('slice').max = state.result.slice_count - 1; $('slice').value = state.index; $('slice').disabled = false;
     $('positive-count').textContent = state.result.positive_slices; $('negative-count').textContent = state.result.negative_slices;
@@ -127,7 +136,7 @@ async function analyze() {
     $('threshold-card').textContent = Number(state.result.threshold).toFixed(2);
     $('modality-status').textContent = `4 modalities · ${state.result.slice_count} slices`;
     $('slice-count').textContent = `${state.index + 1} / ${state.result.slice_count}`;
-    setStatus(`Analysis ready · ${state.result.slice_count} slices · validation split`); loadMri();
+    setStatus(`Analysis ready · ${state.result.slice_count} slices · ${state.result.split.toLowerCase()}`); loadMri();
   } catch (error) { setStatus(error.message, 'error'); }
   finally { $('analyze').disabled = false; $('analyze').classList.remove('is-loading'); $('analyze').innerHTML = '<span>▶</span> Run slice analysis'; }
 }
@@ -263,7 +272,8 @@ async function init() {
 }
 
 $('patient').addEventListener('change', () => {
-  state.patient = $('patient').value; state.result = null; state.index = 0; $('slice').disabled = true; $('slice').max = 0; $('slice').value = 0;
+  state.patient = $('patient').value; state.uploadId = null; state.result = null; state.index = 0; $('slice').disabled = true; $('slice').max = 0; $('slice').value = 0;
+  $('cohort-chip').innerHTML = '<i></i> Validation split'; $('upload-file-list').textContent = 'No uploaded MRI selected';
   ['positive-count', 'negative-count', 'probability', 'selected-model', 'prediction-source', 'threshold-card'].forEach(id => $(id).textContent = '—');
   $('prediction-label').textContent = 'Select a patient and run analysis';
   $('prediction-status').className = 'state-pill muted'; $('prediction-status').textContent = 'Awaiting analysis';
@@ -272,6 +282,30 @@ $('patient').addEventListener('change', () => {
   $('seg-content').hidden = true; $('modality-status').textContent = 'Validation MRI selected'; loadMri();
 });
 $('analyze').addEventListener('click', analyze);
+async function uploadMri(files) {
+  const selected = Array.from(files || []);
+  if (selected.length !== 4) { setStatus('Choose exactly four NIfTI files: T1C, T1N, T2W and T2F.', 'error'); return; }
+  const form = new FormData(); selected.forEach(file => form.append('mri', file, file.name));
+  $('analyze').disabled = true; $('upload-file-list').textContent = selected.map(file => file.name).join(' · ');
+  setStatus('Validating uploaded NIfTI volumes…', 'loading');
+  try {
+    const response = await fetch('/api/upload', { method: 'POST', body: form });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'MRI upload failed');
+    state.uploadId = data.upload_id; state.result = null; state.index = 0; state.patient = null;
+    $('cohort-chip').innerHTML = '<i></i> Uploaded MRI · inference only';
+    $('modality-status').textContent = `${data.slices} axial slices ready`;
+    $('analyze').disabled = false; $('slice').disabled = true; $('slice').max = Math.max(0, data.slices - 1); $('slice').value = 0;
+    $('patient').selectedIndex = -1;
+    setStatus(`MRI ready · ${data.slices} slices · no ground-truth mask required`); loadMri();
+  } catch (error) { setStatus(error.message, 'error'); }
+  finally { $('analyze').disabled = !(state.patient || state.uploadId); }
+}
+$('mri-files').addEventListener('change', event => uploadMri(event.target.files));
+const uploadDrop = $('upload-drop');
+['dragenter', 'dragover'].forEach(name => uploadDrop.addEventListener(name, event => { event.preventDefault(); uploadDrop.classList.add('drag-active'); }));
+['dragleave', 'drop'].forEach(name => uploadDrop.addEventListener(name, event => { event.preventDefault(); uploadDrop.classList.remove('drag-active'); }));
+uploadDrop.addEventListener('drop', event => uploadMri(event.dataTransfer.files));
 $('model').addEventListener('change', () => { $('vqc-config').textContent = modelConfig($('model').value); if (state.result) analyze(); });
 $('modality').addEventListener('change', () => { state.modality = $('modality').value; loadMri(); });
 $('slice').addEventListener('input', () => { state.index = Number($('slice').value); loadMri(); });
