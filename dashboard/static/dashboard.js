@@ -339,6 +339,39 @@ $('fit').addEventListener('click', () => setZoom(1)); $('reset-zoom').addEventLi
 $('enhanced-toggle').addEventListener('change', loadMri);
 $('enhancement-intensity').addEventListener('input', loadMri);
 $('reset-display').addEventListener('click', () => { $('brightness').value = 100; $('contrast').value = 100; setZoom(1); });
-$('menu-toggle').addEventListener('click', () => { const open = $('sidebar').classList.toggle('open'); $('menu-toggle').setAttribute('aria-expanded', String(open)); });
-document.querySelectorAll('.nav').forEach(link => link.addEventListener('click', () => { $('sidebar').classList.remove('open'); $('menu-toggle').setAttribute('aria-expanded', 'false'); document.querySelectorAll('.nav').forEach(item => item.classList.remove('active')); link.classList.add('active'); }));
+const sidebar = $('sidebar');
+const menuToggle = $('menu-toggle');
+const mobileNavigation = window.matchMedia('(max-width: 900px)');
+try {
+  if (!mobileNavigation.matches && localStorage.getItem('neurolab-sidebar-collapsed') === 'true') {
+    document.body.classList.add('sidebar-collapsed');
+  }
+} catch (_) {}
+function syncSidebarToggle() {
+  const expanded = mobileNavigation.matches
+    ? sidebar.classList.contains('open')
+    : !document.body.classList.contains('sidebar-collapsed');
+  menuToggle.setAttribute('aria-expanded', String(expanded));
+  const label = mobileNavigation.matches ? 'Toggle navigation' : expanded ? 'Collapse sidebar' : 'Expand sidebar';
+  menuToggle.setAttribute('aria-label', label);
+  menuToggle.title = label;
+  if (!mobileNavigation.matches) sidebar.classList.remove('open');
+}
+menuToggle.addEventListener('click', () => {
+  if (mobileNavigation.matches) {
+    sidebar.classList.toggle('open');
+  } else {
+    const collapsed = document.body.classList.toggle('sidebar-collapsed');
+    try { localStorage.setItem('neurolab-sidebar-collapsed', String(collapsed)); } catch (_) {}
+  }
+  syncSidebarToggle();
+});
+window.addEventListener('resize', syncSidebarToggle);
+syncSidebarToggle();
+document.querySelectorAll('.nav').forEach(link => link.addEventListener('click', () => {
+  sidebar.classList.remove('open');
+  document.querySelectorAll('.nav').forEach(item => item.classList.remove('active'));
+  link.classList.add('active');
+  syncSidebarToggle();
+}));
 window.addEventListener('resize', drawChart); init();

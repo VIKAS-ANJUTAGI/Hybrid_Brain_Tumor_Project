@@ -101,6 +101,28 @@ body{font-size:15px}
 @media(max-width:700px){.quantum-architecture-grid{grid-template-columns:1fr}.quantum-model-card{padding:15px 14px}.quantum-model-details dl{grid-template-columns:1fr 1fr}.quantum-model-card-head h4{font-size:16px}.results-table tbody td,.results-table tbody th{font-size:11px}}
 @media(max-width:420px){.quantum-model-details dl{grid-template-columns:1fr}}
 
+/* Desktop sidebar collapse keeps navigation available while freeing content width. */
+.nav>span.nav-label{width:auto;flex:1;color:inherit;font-size:inherit;text-align:left}
+@media(min-width:901px){
+  .menu-toggle{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#36545f;font-size:17px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+  .menu-toggle:hover{background:#edf6f4;border-color:#bcd8d2;color:var(--teal-dark)}
+  .sidebar{transition:width .2s ease,padding .2s ease}
+  .main{transition:margin-left .2s ease}
+  body.sidebar-collapsed .sidebar{width:76px;padding:26px 10px}
+  body.sidebar-collapsed .main{margin-left:76px}
+  body.sidebar-collapsed .brand{justify-content:center;margin-left:0;margin-right:0}
+  body.sidebar-collapsed .brand>span:not(.brand-mark),
+  body.sidebar-collapsed .side-label,
+  body.sidebar-collapsed .side-note>span:last-child,
+  body.sidebar-collapsed .side-foot,
+  body.sidebar-collapsed .study-card>div{display:none}
+  body.sidebar-collapsed .nav{justify-content:center;gap:0;padding:0}
+  body.sidebar-collapsed .nav-label{display:none}
+  body.sidebar-collapsed .nav>span:first-child{margin:0}
+  body.sidebar-collapsed .study-card{justify-content:center;min-height:44px;padding:10px 0}
+  body.sidebar-collapsed .side-note{justify-content:center;padding:10px 0}
+}
+
 /* ── Classical vs Quantum unified comparison table ─────────────────── */
 .cvq-section{margin-top:28px;padding-top:22px;border-top:1px solid #e2e9eb}
 .cvq-table{min-width:1050px}
