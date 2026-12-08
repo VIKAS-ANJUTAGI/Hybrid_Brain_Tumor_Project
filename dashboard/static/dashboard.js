@@ -179,6 +179,24 @@ function renderFinalResults(data) {
     const samples = data.classical_training_samples ?? 'N/A';
     return `<tr><td>${labels[key]}</td>${fields.map(field => `<td class="${Number(model[field]) === best[field] ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}<td>${typeof samples === 'number' ? samples.toLocaleString() : samples}</td></tr>`;
   }).join('');
+  renderCvqTable(data);
+}
+function renderCvqTable(data) {
+  const models = data.models || {};
+  const allOrder = ['logistic_regression', 'random_forest', 'vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
+  const familyLabel = { logistic_regression: 'Classical', random_forest: 'Classical', vqc_2: 'Quantum', vqc_4: 'Quantum', vqc_8: 'Quantum', qiskit_vqc_16: 'Quantum' };
+  const fields = ['accuracy', 'precision', 'recall', 'specificity', 'f1', 'roc_auc'];
+  const best = Object.fromEntries(fields.map(field => [field, Math.max(...allOrder.map(key => models[key]?.[field]).filter(v => v != null && Number.isFinite(Number(v))).map(Number))]));
+  const trainSamples = key => {
+    if (key === 'logistic_regression' || key === 'random_forest') return typeof data.classical_training_samples === 'number' ? data.classical_training_samples.toLocaleString() : 'N/A';
+    return typeof data.quantum_training_samples === 'number' ? data.quantum_training_samples.toLocaleString() : 'N/A';
+  };
+  $('cvq-body').innerHTML = allOrder.map((key, i) => {
+    const model = models[key] || {};
+    const isFirst = i === 0;
+    const divider = i === 2 ? ' class="cvq-divider-row"' : '';
+    return `<tr${divider}><td>${labels[key]}</td><td class="cvq-family ${familyLabel[key] === 'Quantum' ? 'cvq-quantum' : 'cvq-classical'}">${familyLabel[key]}</td>${fields.map(field => `<td class="${Number(model[field]) === best[field] && Number.isFinite(Number(model[field])) ? 'best-metric' : ''}">${pct(model[field])}</td>`).join('')}<td>${trainSamples(key)}</td></tr>`;
+  }).join('');
 }
 function latency(value) {
   return value == null || !Number.isFinite(Number(value))
@@ -193,28 +211,31 @@ function trainDuration(value) {
 function renderQuantumResearch(data) {
   const keys = ['vqc_2', 'vqc_4', 'vqc_8', 'qiskit_vqc_16'];
   const models = data.models || {};
-  const rows = [
-    ['Qubit Count', model => model.qubit_count],
-    ['Trainable Parameter Count', model => `${model.trainable_parameter_count} total<br>${model.quantum_trainable_parameter_count} circuit + ${model.classical_head_trainable_parameter_count} head`],
-    ['Ansatz Layers', model => model.ansatz_layers],
-    ['Transpiled Circuit Depth', model => model.transpiled_circuit_depth],
-    ['Entangling Gate Count', model => model.entangling_gate_count],
-    ['Feature Encoding Strategy', model => `RY angle encoding<br>${model.qubit_count} input angles`],
-    ['Feature Reduction Method', model => model.feature_reduction_method.split(' → ').join('<br>')],
-    ['Quantum Circuit Evaluations<br>per Prediction', model => `${model.circuit_evaluations_per_prediction} exact`],
-    ['Quantum Gradient Evaluations<br>per Optimization Step', model => {
-      const details = model.gradient_evaluation_details || {};
-      const tail = details.final_partial_batch_evaluations;
-      return `${Number(model.gradient_evaluation_details.full_batch_evaluations).toLocaleString()} full · ${Number(tail).toLocaleString()} tail`;
-    }],
-    ['Median Inference Latency', model => latency(model.median_inference_latency_ms)],
-    ['P95 Inference Latency', model => latency(model.p95_inference_latency_ms)],
-    ['Actual Training Duration', model => trainDuration(model.training_duration_seconds)],
-    ['Simulator Execution Method', model => `StatevectorEstimator · exact<br>${model.precision} · 0 shots`],
-  ];
-  $('quantum-architecture-body').innerHTML = rows.map(([label, value]) =>
-    `<tr><th scope="row">${label}</th>${keys.map(key => `<td>${value(models[key] || {})}</td>`).join('')}</tr>`
-  ).join('');
+  const value = item => item == null || item === '' ? 'Not available' : item;
+  $('quantum-architecture-grid').innerHTML = keys.map(key => {
+    const model = models[key] || {};
+    const gradients = model.gradient_evaluation_details || {};
+    const summary = [
+      ['Qubits', value(model.qubit_count)],
+      ['Parameters', value(model.trainable_parameter_count)],
+      ['Circuit depth', value(model.transpiled_circuit_depth)],
+      ['Median latency', latency(model.median_inference_latency_ms)],
+    ];
+    const details = [
+      ['Quantum parameters', value(model.quantum_trainable_parameter_count)],
+      ['Classical head parameters', value(model.classical_head_trainable_parameter_count)],
+      ['Ansatz layers', value(model.ansatz_layers)],
+      ['Entangling gates', value(model.entangling_gate_count)],
+      ['Feature encoding', `RY angle encoding · ${value(model.qubit_count)} input angles`],
+      ['Feature reduction', value(model.feature_reduction_method?.split(' → ').join(' · '))],
+      ['Circuit evaluations per prediction', `${value(model.circuit_evaluations_per_prediction)} exact`],
+      ['Gradient evaluations per step', `${Number(gradients.full_batch_evaluations || 0).toLocaleString()} full · ${Number(gradients.final_partial_batch_evaluations || 0).toLocaleString()} tail`],
+      ['P95 latency', latency(model.p95_inference_latency_ms)],
+      ['Training duration', trainDuration(model.training_duration_seconds)],
+      ['Simulator', `StatevectorEstimator · exact · ${value(model.precision)} · 0 shots`],
+    ];
+    return `<article class="quantum-model-card"><header class="quantum-model-card-head"><h4>${labels[key]}</h4><span>${value(model.qubit_count)} qubits</span></header><div class="quantum-model-summary">${summary.map(([label, metric]) => `<div class="quantum-summary-item"><span>${label}</span><strong>${metric}</strong></div>`).join('')}</div><details class="quantum-model-details"><summary>Architecture and execution details</summary><dl>${details.map(([label, metric]) => `<div><dt>${label}</dt><dd>${metric}</dd></div>`).join('')}</dl></details></article>`;
+  }).join('');
   $('quantum-performance-body').innerHTML = keys.map(key => {
     const model = models[key]?.performance || {};
     return `<tr><th scope="row">${labels[key]}</th>${['accuracy', 'precision', 'recall', 'specificity', 'f1', 'roc_auc'].map(field => `<td>${pct(model[field])}</td>`).join('')}</tr>`;
@@ -255,7 +276,7 @@ async function init() {
   catch (error) { $('final-comparison-body').innerHTML = `<tr><td colspan="8">Final test results unavailable: ${error.message}</td></tr>`; }
   try { renderQuantumResearch(await api('/api/quantum-research')); }
   catch (error) {
-    $('quantum-architecture-body').innerHTML = `<tr><td colspan="5">Quantum architecture and benchmark metrics unavailable: ${error.message}</td></tr>`;
+    $('quantum-architecture-grid').innerHTML = `<p class="quantum-card-loading error">Quantum architecture and benchmark metrics unavailable: ${error.message}</p>`;
     $('quantum-performance-body').innerHTML = `<tr><td colspan="7">Quantum performance metrics unavailable: ${error.message}</td></tr>`;
   }
   try {

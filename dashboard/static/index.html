@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -39,9 +39,9 @@
       </div>
       <div class="achievement-metrics" aria-label="Selected held-out metrics">
         <div class="achievement-metric-label">HELD-OUT RESULTS <span>465 slices / 3 patients</span></div>
-        <article class="achievement-metric"><span>QISKIT VQC-16 ? RECALL</span><strong>75.95%</strong><small>ROC-AUC <b>72.55%</b></small></article>
-        <article class="achievement-metric"><span>QISKIT VQC-4 ? ACCURACY</span><strong>75.27%</strong><small>F1-score <b>70.13%</b></small></article>
-        <a class="achievement-results-link" href="#held-out">View all six models and complete metrics <span>?</span></a>
+        <article class="achievement-metric"><span>QISKIT VQC-16 · RECALL</span><strong>75.95%</strong><small>ROC-AUC <b>72.55%</b></small></article>
+        <article class="achievement-metric"><span>QISKIT VQC-4 · ACCURACY</span><strong>75.27%</strong><small>F1-score <b>70.13%</b></small></article>
+        <a class="achievement-results-link" href="#held-out">View all six models and complete metrics <span aria-hidden="true">→</span></a>
       </div>
     </section>
 
@@ -71,18 +71,105 @@
       <div id="test-chart" class="test-chart classical-test-chart" role="img" aria-label="Held-out test accuracy, F1-score, and ROC-AUC for classical models"></div>
       <div class="table-heading"><div><h3>Complete metric comparison</h3><p>Recorded metrics and original training sample counts</p></div><span class="table-unit">Score as % · training samples as count</span></div>
       <div class="table-scroll"><table class="results-table test-results-table" aria-label="Held-out test performance for classical models"><thead><tr><th>MODEL</th><th>ACCURACY</th><th>PRECISION</th><th>RECALL</th><th>SPECIFICITY</th><th>F1-SCORE</th><th>ROC-AUC</th><th>TRAINING SAMPLES</th></tr></thead><tbody id="final-comparison-body"><tr><td colspan="8">Loading saved final test results…</td></tr></tbody></table></div>
-      <p class="table-note">Quantum classifiers are compared separately in the Quantum Research section. No cross-family advantage is inferred.</p>
+      <p class="table-note">The unified comparison below includes both model families. No cross-family advantage is inferred because the training budgets differ.</p>
+
+      <!-- ── Classical vs Quantum unified comparison ── -->
+      <div class="cvq-section" id="classical-vs-quantum">
+        <div class="table-heading">
+          <div><h3>Classical vs Quantum — All Models</h3><p>Held-out test cohort · 465 slices · 3 patients · classical 2,015 training samples; quantum 200</p></div>
+          <span class="table-badge test-badge">UNIFIED COMPARISON</span>
+        </div>
+        <div class="table-scroll">
+          <table class="results-table cvq-table" aria-label="Classical versus quantum unified held-out comparison">
+            <thead>
+              <tr>
+                <th>MODEL</th>
+                <th>FAMILY</th>
+                <th>ACCURACY</th>
+                <th>PRECISION</th>
+                <th>RECALL</th>
+                <th>SPECIFICITY</th>
+                <th>F1-SCORE</th>
+                <th>ROC-AUC</th>
+                <th>TRAINING SAMPLES</th>
+              </tr>
+            </thead>
+            <tbody id="cvq-body"><tr><td colspan="9">Loading comparison…</td></tr></tbody>
+          </table>
+        </div>
+        <p class="table-note">Classical and quantum training budgets differ (2,015 vs 200 samples). This is not a matched comparison and does not establish quantum advantage or disadvantage.</p>
+      </div>
     </section>
 
     <section id="quantum" class="card evaluation-card quantum-card" aria-labelledby="quantum-title">
       <div class="section-head"><div><div class="eyebrow">QUANTUM RESEARCH · QISKIT VARIATIONAL CLASSIFIERS</div><h2 id="quantum-title">Quantum architecture &amp; execution</h2><p class="section-subtitle">Four saved Qiskit models, shown with equal emphasis; circuit complexity and predictive scores are separate</p></div><span class="table-badge quantum-badge">VQC-2 · 4 · 8 · 16</span></div>
       <div class="quantum-protocol"><b>Matched execution benchmark</b><span id="quantum-benchmark-note">Loading saved simulator, workload and host details…</span></div>
-      <div class="table-heading"><div><h3>Architecture &amp; execution metrics</h3><p>Values extracted from each saved model, paired reducer and Qiskit circuit</p></div><span class="table-unit">Architecture / execution</span></div>
-      <div class="table-scroll quantum-architecture-scroll"><table class="results-table quantum-architecture-table" aria-label="Quantum architecture and execution comparison across four Qiskit models"><thead><tr><th>METRIC</th><th>QISKIT VQC-2</th><th>QISKIT VQC-4</th><th>QISKIT VQC-8</th><th>QISKIT VQC-16</th></tr></thead><tbody id="quantum-architecture-body"><tr><td colspan="5">Loading actual circuit and benchmark metrics…</td></tr></tbody></table></div>
+      <div class="table-heading"><div><h3>Architecture &amp; execution metrics</h3><p>Each model’s circuit, feature processing and measured runtime</p></div><span class="table-unit">Four model profiles</span></div>
+      <div id="quantum-architecture-grid" class="quantum-architecture-grid" aria-label="Architecture and execution profiles for four Qiskit models"><p class="quantum-card-loading">Loading model profiles…</p></div>
       <p id="quantum-metric-note" class="table-note quantum-method-note"></p>
       <div class="table-heading quantum-performance-heading"><div><h3>Held-out predictive performance</h3><p>Frozen slice-level test results · 3 patients · 465 slices</p></div><span class="table-unit">Score as %</span></div>
       <div class="table-scroll"><table class="results-table quantum-performance-table" aria-label="Frozen held-out predictive metrics for the four Qiskit models"><thead><tr><th>MODEL</th><th>ACCURACY</th><th>PRECISION</th><th>RECALL</th><th>SPECIFICITY</th><th>F1-SCORE</th><th>ROC-AUC</th></tr></thead><tbody id="quantum-performance-body"><tr><td colspan="7">Loading frozen test metrics…</td></tr></tbody></table></div>
       <p class="table-note">These are the existing frozen evaluation results. Predictions and scores were not changed or recomputed; they do not establish quantum advantage.</p>
+
+      <!-- ── 2 / 4 / 8 / 16 Qubit Performance Comparison ── -->
+      <div class="qpc-section" id="qubit-perf-comparison">
+        <div class="qpc-heading">
+          <h3>2, 4, 8, 16 Qubit Performance Comparison</h3>
+          <span>FROZEN HELD-OUT TEST · 465 SLICES · 3 PATIENTS</span>
+        </div>
+        <div class="qpc-table-wrap">
+          <table class="qpc-table" aria-label="2 4 8 16 qubit performance comparison — frozen held-out test results">
+            <thead>
+              <tr>
+                <th scope="col">MODEL</th>
+                <th scope="col">Patient Accuracy (%)</th>
+                <th scope="col">Per-Slice Latency (ms)</th>
+                <th scope="col">Segmentation Dice Score (0–1)</th>
+                <th scope="col">Sensitivity / Recall (%)</th>
+                <th scope="col">Specificity (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>QISKIT VQC-2</td>
+                <td class="qpc-na">N/A ¹</td>
+                <td class="qpc-teal">4.16</td>
+                <td class="qpc-na">N/A ²</td>
+                <td class="qpc-amber">100.00</td>
+                <td class="qpc-dim">0.00</td>
+              </tr>
+              <tr>
+                <td>QISKIT VQC-4</td>
+                <td class="qpc-na">N/A ¹</td>
+                <td class="qpc-teal">5.40</td>
+                <td class="qpc-na">N/A ²</td>
+                <td>85.44</td>
+                <td>70.03</td>
+              </tr>
+              <tr>
+                <td>QISKIT VQC-8</td>
+                <td class="qpc-na">N/A ¹</td>
+                <td class="qpc-teal">7.55</td>
+                <td class="qpc-na">N/A ²</td>
+                <td>82.91</td>
+                <td>70.36</td>
+              </tr>
+              <tr>
+                <td>QISKIT VQC-16</td>
+                <td class="qpc-na">N/A ¹</td>
+                <td>139.50</td>
+                <td class="qpc-na">N/A ²</td>
+                <td>75.95</td>
+                <td>48.21</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="qpc-na-note">
+          <b>¹ Patient Acc.:</b> Not applicable — the cohort contains only 3 patients and all classifiers operate at slice level. No per-patient majority-vote label was saved in the frozen artifacts.<br>
+          <b>² Seg. Dice:</b> Not applicable — Dice is a pixel-overlap metric produced by U-Net segmentation only. It cannot be attributed to individual VQC classifiers. See the U-Net evaluation section below.
+        </p>
+      </div>
     </section>
 
     <section id="metric-guide" class="card metric-guide-card" aria-labelledby="metric-guide-title">
@@ -92,7 +179,9 @@
           <div><dt>Accuracy</dt><dd>Share of all slices classified correctly.</dd></div>
           <div><dt>Precision</dt><dd>Share of predicted-positive slices that are positive.</dd></div>
           <div><dt>Recall</dt><dd>Share of positive slices detected.</dd></div>
-          <div><dt>Specificity</dt><dd>Share of negative slices correctly rejected.</dd></div>
+          <div><dt>Specificity</dt><dd>Share of negative slices correctly rejected (true negative rate).</dd></div>
+          <div><dt>Patient Accuracy</dt><dd>Would measure patient-level predictions; not reported because no patient-level majority-vote labels were saved.</dd></div>
+          <div><dt>Sensitivity / Recall</dt><dd>Share of tumor-positive slices correctly detected (true positive rate).</dd></div>
           <div><dt>F1-score</dt><dd>Harmonic mean of precision and recall.</dd></div>
           <div><dt>ROC-AUC</dt><dd>Ranking discrimination across classification thresholds.</dd></div>
         </dl></section>
@@ -103,10 +192,10 @@
           <div><dt>Ansatz Depth</dt><dd>Number of repeated trainable rotation-and-entanglement layers.</dd></div>
           <div><dt>Entangling Gates</dt><dd>Count of two-qubit CX gates in the transpiled circuit.</dd></div>
           <div><dt>Circuit Evaluations</dt><dd>Expectation evaluations for one prediction or parameter-shift gradients per optimizer step.</dd></div>
-          <div><dt>Inference Latency</dt><dd>Measured per-slice reducer plus classifier time; median and P95 summarize the workload.</dd></div>
+          <div><dt>Per-Slice Latency</dt><dd>Time for one saved reducer transform and classifier prediction; benchmark median and P95 exclude MRI feature extraction and model loading.</dd></div>
         </dl></section>
         <section class="metric-guide-group"><h3><span>03</span> Segmentation</h3><dl class="metric-guide">
-          <div><dt>Dice coefficient</dt><dd>Overlap of predicted and reference tumor masks; applies to segmentation, not slice classification.</dd></div>
+          <div><dt>Dice coefficient / Segmentation Dice Score</dt><dd>Pixel overlap between predicted and reference tumor masks; reported for U-Net segmentation, not attributed to individual VQCs.</dd></div>
         </dl><p class="guide-callout">Detection metrics describe slice-level tumor-presence classification. Dice describes mask overlap and is reported only for segmentation.</p></section>
       </div>
     </section>
